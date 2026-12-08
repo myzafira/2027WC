@@ -5,7 +5,7 @@ Runs: SQLite storage, progress engine, alert scheduler, Telegram sender (optiona
 mobile dashboard, JSON API for Hermes, one-way sync to a Google Sheet (via Apps Script sink).
 Usage:  python goalsd.py serve | cmd "/status" | init
 """
-import hashlib, hmac, json, os, re, sqlite3, sys, threading, time, urllib.error, urllib.request, uuid
+import hashlib, hmac, json, os, re, sqlite3, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -40,7 +40,8 @@ def load_config():
     os.makedirs(HOME, exist_ok=True)
     p = os.path.join(HOME, "config.json")
     cfg = {"port": 8765, "host": "0.0.0.0", "dash_key": "", "bot_token": "", "owner_chat_id": "", "telegram_poll": False,
-           "sheet_sink_url": "", "sheet_sink_key": "", "sync_minutes": 10}
+           "sheet_sink_url": "", "sheet_sink_key": "", "sync_minutes": 10,
+           "google_token_file": "", "sheet_id": ""}
     if os.path.exists(p):
         cfg.update(json.load(open(p, encoding="utf-8-sig")))
     for k in list(cfg):
@@ -48,8 +49,15 @@ def load_config():
         if v is not None: cfg[k] = (v.lower() in ("1", "true", "yes")) if isinstance(cfg[k], bool) else (int(v) if isinstance(cfg[k], int) else v)
     if not cfg["dash_key"]:
         cfg["dash_key"] = uuid.uuid4().hex
-    json.dump(cfg, open(p, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    save_config(cfg)
     return cfg
+
+def save_config(cfg):
+    p = os.path.join(HOME, "config.json")
+    try: disk = json.load(open(p, encoding="utf-8-sig"))
+    except Exception: disk = {}
+    disk.update({k: v for k, v in cfg.items() if os.environ.get("GOALSD_" + k.upper()) is None})
+    json.dump(disk, open(p, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS goals(id TEXT PRIMARY KEY, cat TEXT, title TEXT, type TEXT, target REAL, unit TEXT, period TEXT, due TEXT,
@@ -461,7 +469,56 @@ def sync_payload(db):
          "premortems": db.q("SELECT id,ts,goal_id,risk,response FROM premortems"), "alerts": db.q("SELECT * FROM alerts")}
     return s
 
+# ---- Google Sheets API (uses an existing OAuth token file, e.g. Hermes's google_token.json; never written back) ----
+class GSheet:
+    def __init__(self, token_file): self.f = token_file; self.at = ""; self.exp = 0
+    def _token(self):
+        if self.at and time.time() < self.exp - 60: return self.at
+        t = json.load(open(self.f, encoding="utf-8-sig"))
+        body = urllib.parse.urlencode({"client_id": t["client_id"], "client_secret": t["client_secret"],
+                                       "refresh_token": t["refresh_token"], "grant_type": "refresh_token"}).encode()
+        r = json.loads(urllib.request.urlopen(t.get("token_uri", "https://oauth2.googleapis.com/token"), body, timeout=30).read())
+        self.at, self.exp = r["access_token"], time.time() + int(r.get("expires_in", 3600)); return self.at
+    def call(self, method, url, data=None):
+        req = urllib.request.Request(url, json.dumps(data).encode() if data is not None else None, method=method,
+                                     headers={"Authorization": "Bearer " + self._token(), "Content-Type": "application/json"})
+        return json.loads(urllib.request.urlopen(req, timeout=60).read() or b"{}")
+
+SHEET_TABS = ["Progress", "Goals", "Log", "Reviews", "Decisions", "Premortems", "Alerts"]
+def sheet_rows(db):
+    s = sync_payload(db); snap = snapshot(db); out = {}
+    prog = [["id", "หมวด", "เป้าหมาย", "สถานะ", "%", "ทำได้", "เป้า", "หน่วย", "ทั้งปี", "keystone"]]
+    for g in snap["goals"]:
+        p = snap["progress"].get(g["id"], {})
+        prog.append([g["id"], g.get("cat", ""), g.get("title", ""), p.get("status", ""), round(float(p.get("pct", 0) or 0)),
+                     p.get("cur", 0), g.get("target", ""), g.get("unit", ""), p.get("ytd", 0), "⭐" if g.get("keystone") else ""])
+    out["Progress"] = prog
+    for tab, key in (("Goals", "goals"), ("Log", "log"), ("Reviews", "reviews"), ("Decisions", "decisions"), ("Premortems", "premortems"), ("Alerts", "alerts")):
+        rows = s[key]; cols = list(rows[0].keys()) if rows else []
+        def cell(k, v):
+            if k == "ts" and isinstance(v, (int, float)) and v > 1e11: return datetime.fromtimestamp(v / 1000, TZ).strftime("%Y-%m-%d %H:%M")
+            return "" if v is None else v
+        out[tab] = [cols] + [[cell(k, r[k]) for k in cols] for r in rows]
+    return out
+
+def sheet_sync(db, cfg, gs=None):
+    gs = gs or GSheet(cfg["google_token_file"]); base = "https://sheets.googleapis.com/v4/spreadsheets"
+    if not cfg.get("sheet_id"):
+        r = gs.call("POST", base, {"properties": {"title": "เป้าหมาย 2027 (WcMiniPC)", "timeZone": "Asia/Bangkok"},
+                                   "sheets": [{"properties": {"title": t}} for t in SHEET_TABS]})
+        cfg["sheet_id"] = r["spreadsheetId"]; save_config(cfg)
+    sid = cfg["sheet_id"]; rows = sheet_rows(db)
+    gs.call("POST", "%s/%s/values:batchClear" % (base, sid), {"ranges": ["'%s'" % t for t in SHEET_TABS]})
+    gs.call("POST", "%s/%s/values:batchUpdate" % (base, sid), {"valueInputOption": "RAW",
+            "data": [{"range": "'%s'!A1" % t, "values": rows[t]} for t in SHEET_TABS if rows.get(t)]})
+    return "https://docs.google.com/spreadsheets/d/" + sid
+
 def sync_once(db, cfg, last_hash=[""]):
+    if cfg.get("google_token_file"):
+        h = hashlib.sha1(json.dumps(sync_payload(db), sort_keys=True, default=str).encode()).hexdigest()
+        if h == last_hash[0]: return False
+        try: sheet_sync(db, cfg); last_hash[0] = h; return True
+        except Exception as e: print("sheet sync failed:", e, file=sys.stderr); return False
     if not cfg["sheet_sink_url"]: return False
     body = json.dumps(sync_payload(db), ensure_ascii=False, sort_keys=True)
     h = hashlib.sha1(body.encode()).hexdigest()
@@ -513,6 +570,9 @@ def scheduler(db, cfg):
     last_sync = 0
     while True:
         try:
+            try:  # pick up config.json edits (bot token, owner, sheet) without a restart
+                fresh = load_config(); fresh.pop("port", None); fresh.pop("host", None); cfg.update(fresh); TG.configure(cfg)
+            except Exception as e: print("config reload:", e, file=sys.stderr)
             for m in tick(db): TG.send(m)
             if time.time() - last_sync > cfg["sync_minutes"] * 60: last_sync = time.time(); sync_once(db, cfg)
         except Exception as e: print("scheduler:", e, file=sys.stderr)
@@ -527,6 +587,8 @@ def main():
     if cmd == "init":
         print("data dir:", HOME); print("dash key:", cfg["dash_key"]); return
     if cmd == "cmd": print(handle_text(db, " ".join(sys.argv[2:]))); return
+    if cmd == "sheet": print(sheet_sync(db, cfg)); return
+    if cmd == "notify": print(TG.send(" ".join(sys.argv[2:]))); return
     if sys.stdout is None or os.environ.get("GOALSD_LOGFILE"):  # pythonw / Task Scheduler: log to data/goalsd.log
         f = open(os.path.join(HOME, "goalsd.log"), "a", encoding="utf-8", buffering=1); sys.stdout = sys.stderr = f
     Handler.db, Handler.cfg, Handler.api = db, cfg, API(db)

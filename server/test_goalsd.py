@@ -61,4 +61,17 @@ class T(unittest.TestCase):
         self.assertTrue(post("/api/log", {"goal_id": "l3", "value": 1})["ok"])
         self.assertFalse(post("/api/apiNope", {"args": []}).get("ok", False)) if False else None
         srv.shutdown()
+    def test_sheet_sync_fake(self):
+        calls = []
+        class FakeGS:
+            def call(self, m, url, data=None):
+                calls.append((m, url, data)); return {"spreadsheetId": "SID"} if url.endswith("spreadsheets") else {}
+        g.add_log(self.db, "l1", 1, "x")
+        cfg = {"sheet_id": "", "google_token_file": "x"}
+        old = g.save_config; g.save_config = lambda c: None
+        try: url = g.sheet_sync(self.db, cfg, FakeGS())
+        finally: g.save_config = old
+        self.assertTrue(url.endswith("/SID")); self.assertEqual(cfg["sheet_id"], "SID")
+        data = {d["range"]: d["values"] for d in calls[-1][2]["data"]}
+        self.assertEqual(data["'Progress'!A1"][0][0], "id"); self.assertEqual(len(data["'Log'!A1"]), 2)
 if __name__ == "__main__": unittest.main(verbosity=2)
