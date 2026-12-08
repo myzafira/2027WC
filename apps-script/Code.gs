@@ -50,6 +50,8 @@ function setupTelegram() {
   var p = PropertiesService.getScriptProperties();
   var url = p.getProperty('WEBAPP_URL'), token = p.getProperty('BOT_TOKEN');
   if (!url || !token) throw new Error('ตั้ง WEBAPP_URL และ BOT_TOKEN ใน Script Properties ก่อน');
+  if (!/\/exec$/.test(url)) throw new Error('WEBAPP_URL ต้องลงท้ายด้วย /exec');
+  if (!p.getProperty('WEBHOOK_KEY')) p.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));
   var hook = url + '?hook=' + p.getProperty('WEBHOOK_KEY');
   var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/setWebhook?url=' + encodeURIComponent(hook));
   Logger.log(res.getContentText());
