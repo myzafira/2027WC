@@ -322,6 +322,7 @@ function doGet(e) {
 
 function doPost(e) {
   var p = PropertiesService.getScriptProperties();
+  if (e.parameter && e.parameter.sink) return sinkWrite_(e);
   if (!e.parameter || e.parameter.hook !== p.getProperty('WEBHOOK_KEY')) return ContentService.createTextOutput('no');
   try {
     var u = JSON.parse(e.postData.contents), m = u.message;
@@ -606,4 +607,28 @@ function aiHandle_(text, goals) {
   });
   notify_(String(out.reply || 'รับทราบ') + (lines.length ? '\n\n' + lines.join('\n') : ''));
   return true;
+}
+
+
+// ---------- รับข้อมูลซิงก์จากโปรแกรมบน WcMiniPC (goalsd) แล้วเขียนทับแท็บใน Sheet ----------
+// ตั้ง Script Property ชื่อ SINK_KEY เป็นรหัสยาวๆ แล้วนำไปใส่ sheet_sink_key ใน config.json ของ goalsd
+function sinkWrite_(e) {
+  var key = (PropertiesService.getScriptProperties().getProperty('SINK_KEY') || '').trim();
+  if (!key || e.parameter.sink !== key) return ContentService.createTextOutput('no');
+  var data = JSON.parse(e.postData.contents), ss = ss_();
+  var tables = { goals: ['Goals', GOAL_COLS], log: ['Log', LOG_COLS], reviews: ['Reviews', REVIEW_COLS], decisions: ['Decisions', DECISION_COLS], premortems: ['Premortems', PM_COLS], alerts: ['Alerts', ALERT_COLS] };
+  Object.keys(tables).forEach(function (k) {
+    var name = tables[k][0], cols = tables[k][1], sh = ensureSheet_(ss, name, cols), rows = data[k] || [];
+    var out = rows.map(function (r) {
+      return cols.map(function (c) {
+        var v = r[c]; if (v === undefined || v === null) return '';
+        if (c === 'ts' && typeof v === 'number') return new Date(v);
+        if ((c === 'active' || c === 'keystone' || c === 'enabled')) return !!v;
+        return v;
+      });
+    });
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(sh.getLastColumn(), cols.length)).clearContent();
+    if (out.length) sh.getRange(2, 1, out.length, cols.length).setValues(out);
+  });
+  return ContentService.createTextOutput('ok');
 }

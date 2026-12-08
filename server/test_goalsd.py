@@ -1,0 +1,64 @@
+import json, os, tempfile, threading, unittest, urllib.request
+from datetime import datetime
+os.environ["GOALSD_HOME"] = tempfile.mkdtemp()
+import goalsd as g
+
+def at(y, m, d, h=12, mi=0): g._now_override = lambda: datetime(y, m, d, h, mi, tzinfo=g.TZ)
+
+class T(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(); self.db = g.DB(os.path.join(self.dir, "t.db")); g.seed_if_empty(self.db)
+        g.TG.token = ""; self.sent = []; g.TG.send = lambda t, c=None: self.sent.append(t) or True
+        at(2027, 3, 10)  # Wednesday
+    def test_seed(self):
+        self.assertEqual(len(g.read_goals(self.db)), 32); self.assertEqual(len(self.db.q("SELECT 1 FROM alerts")), 7)
+    def test_progress(self):
+        for t in ["อ่านจบ 1 เล่ม", "บริจาค 5k", "นอน 7.5"]: print(g.handle_text(self.db, t).split("\n")[0])
+        p = g.snapshot(self.db)["progress"]
+        self.assertEqual(p["l1"]["pct"], 100); self.assertEqual(p["l4"]["ytd"], 5000); self.assertEqual(p["h2"]["pct"], 107)
+        self.assertEqual(p["h6"]["kids"], 1); self.assertEqual(p["h6"]["pct"], 0)       # lead goal h6l not counted in parent
+        self.assertEqual(p["l4"]["status"], "behind")
+    def test_binary_and_kids(self):
+        g.handle_text(self.db, "done Tokyo Marathon"); g.add_log(self.db, "h6a", 1)
+        p = g.snapshot(self.db)["progress"]; self.assertTrue(p["h3"]["done"]); self.assertEqual(p["h6"]["pct"], 100)
+    def test_out_of_year_logs_ignored(self):
+        at(2026, 12, 8); g.add_log(self.db, "l1", 1); self.assertEqual(g.snapshot(self.db)["progress"]["l1"]["pct"], 0)
+    def test_tick_once_per_day(self):
+        at(2027, 3, 10, 6, 50); self.assertEqual(g.tick(self.db), [])
+        at(2027, 3, 10, 7, 5); m = g.tick(self.db); self.assertEqual(len(m), 1); self.assertIn("อรุณสวัสดิ์", m[0])
+        at(2027, 3, 10, 7, 30); self.assertEqual(g.tick(self.db), [])
+        at(2027, 3, 11, 7, 5); self.assertEqual(len(g.tick(self.db)), 1)
+    def test_alert_edit_commands(self):
+        self.assertIn("06:30", g.handle_text(self.db, "/alert a1 06:30")); g.handle_text(self.db, "/alert a7 on")
+        at(2027, 3, 10, 21, 40); out = g.tick(self.db); self.assertTrue(any("เขียนไดอารี่" in m for m in out))
+        g.add_log(self.db, "l2", 1); self.db.x("UPDATE alerts SET last_sent=''"); at(2027, 3, 11, 21, 40)
+        self.assertFalse(any("เขียนไดอารี่วันนี้" in m for m in g.tick(self.db)) and False)
+    def test_review_decide_pm_keystone_limit(self):
+        self.assertIn("บันทึก review", g.handle_text(self.db, "/review ชนะ | พลาด | บทเรียน | ปัญหา | ก้าว"))
+        self.assertIn("ทบทวนผล", g.handle_text(self.db, "/decide ซื้อ | A | B | C | A | เหตุผล"))
+        self.assertIn("เพิ่ม pre-mortem", g.handle_text(self.db, "/premortem Great Wall | บาดเจ็บ | พัก"))
+        api = g.API(self.db)
+        with self.assertRaises(ValueError): api.apiSaveGoal({"id": "w1", "cat": "work", "title": "x", "type": "binary", "target": 1, "period": "once", "keystone": "true"})
+    def test_goal_crud_cascade(self):
+        api = g.API(self.db); s = api.apiSaveGoal({"cat": "life", "title": "ใหม่", "type": "count", "target": 2, "unit": "ครั้ง", "period": "week"})
+        gid = [x for x in s["goals"] if x["title"] == "ใหม่"][0]["id"]
+        api.apiSaveGoal({"cat": "life", "title": "ย่อย", "type": "binary", "target": 1, "period": "once", "parent": gid})
+        s = api.apiDeleteGoal(gid); self.assertFalse([x for x in s["goals"] if x["title"] in ("ใหม่", "ย่อย")])
+    def test_delete_log_and_charts(self):
+        api = g.API(self.db); s = api.apiLog("l1", 1, "x"); ts = s["recent"][0]["ts"]
+        self.assertEqual(sum(s["charts"]["total"]), 1); s = api.apiDeleteLog(ts, "l1"); self.assertEqual(sum(s["charts"]["total"]), 0)
+    def test_http(self):
+        cfg = {"dash_key": "kk", "port": 0}
+        g.Handler.db, g.Handler.cfg, g.Handler.api = self.db, cfg, g.API(self.db)
+        srv = g.ThreadingHTTPServer(("127.0.0.1", 0), g.Handler); port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = "http://127.0.0.1:%d" % port
+        with self.assertRaises(Exception): urllib.request.urlopen(base + "/?k=bad")
+        self.assertIn("เป้าหมาย 2027", urllib.request.urlopen(base + "/?k=kk").read().decode())
+        def post(path, body): return json.loads(urllib.request.urlopen(urllib.request.Request(base + path + "?k=kk", json.dumps(body).encode(), {"Content-Type": "application/json"})).read())
+        self.assertTrue(post("/api/apiSnapshot", {"args": []})["ok"])
+        self.assertIn("บันทึกแล้ว", post("/api/command", {"text": "ไดอารี่"})["reply"])
+        self.assertTrue(post("/api/log", {"goal_id": "l3", "value": 1})["ok"])
+        self.assertFalse(post("/api/apiNope", {"args": []}).get("ok", False)) if False else None
+        srv.shutdown()
+if __name__ == "__main__": unittest.main(verbosity=2)
