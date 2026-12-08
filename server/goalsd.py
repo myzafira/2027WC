@@ -42,7 +42,7 @@ def load_config():
     cfg = {"port": 8765, "host": "0.0.0.0", "dash_key": "", "bot_token": "", "owner_chat_id": "", "telegram_poll": False,
            "sheet_sink_url": "", "sheet_sink_key": "", "sync_minutes": 10}
     if os.path.exists(p):
-        cfg.update(json.load(open(p, encoding="utf-8")))
+        cfg.update(json.load(open(p, encoding="utf-8-sig")))
     for k in list(cfg):
         v = os.environ.get("GOALSD_" + k.upper())
         if v is not None: cfg[k] = (v.lower() in ("1", "true", "yes")) if isinstance(cfg[k], bool) else (int(v) if isinstance(cfg[k], int) else v)

@@ -19,7 +19,7 @@ Write-Host "Python: $py"
 $cfgPath = Join-Path $here 'data\config.json'
 $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $cfg.host = '127.0.0.1'   # เปิดเฉพาะในเครื่อง ออกนอกบ้านผ่าน Tailscale
-$cfg | ConvertTo-Json | Set-Content $cfgPath -Encoding UTF8
+[IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))  # no BOM
 
 # 3) ให้รันเองทุกครั้งที่ login และรีสตาร์ทเองถ้าหยุด
 $name = 'goalsd-2027'
