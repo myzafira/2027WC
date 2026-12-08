@@ -6,6 +6,8 @@ var GOAL_COLS = ['id','cat','title','type','target','unit','period','due','paren
 var REVIEW_COLS = ['ts','wins','failure','lesson','issue','next3'];
 var DECISION_COLS = ['ts','title','optA','optB','optC','choice','why','review_date','outcome'];
 var PM_COLS = ['id','ts','goal_id','risk','response'];
+var ALERT_COLS = ['id','name','type','time','days','goal_id','param','text','enabled','last_sent'];
+var ALERT_TYPES = { brief:'สรุปเช้า', evening:'เช็กก่อนนอน', weekly:'สรุปสัปดาห์', monthly:'ทบทวนรายเดือน', goal:'เตือนเป้าหมาย', behind:'เป้าที่ตามหลัง', deadline:'กำหนดใกล้ถึง', custom:'ข้อความกำหนดเอง' };
 var MAX_KEYSTONE = 3;
 var LOG_COLS = ['ts','goal_id','value','note','source'];
 var CATS = { health:'สุขภาพ', life:'ชีวิต/เวลา', money:'การเงิน', work:'งาน' };
@@ -32,6 +34,11 @@ function setup() {
   ensureSheet_(ss, 'Reviews', REVIEW_COLS);
   ensureSheet_(ss, 'Decisions', DECISION_COLS);
   ensureSheet_(ss, 'Premortems', PM_COLS);
+  var al = ensureSheet_(ss, 'Alerts', ALERT_COLS);
+  if (al.getLastRow() <= 1) {
+    var ar = SEED_ALERTS.map(function (r) { return r.concat(['']); });
+    al.getRange(2, 1, ar.length, ALERT_COLS.length).setValues(ar);
+  }
   if (g.getLastRow() <= 1) {
     var rows = SEED_GOALS.map(function (r) {
       return r.slice(0, 9).concat([true, r[9], KEYSTONE_IDS.indexOf(r[0]) >= 0, LEAD_IDS.indexOf(r[0]) >= 0 ? 'lead' : '']);
@@ -56,10 +63,7 @@ function setupTelegram() {
   var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/setWebhook?url=' + encodeURIComponent(hook));
   Logger.log(res.getContentText());
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('morningBrief').timeBased().everyDays(1).atHour(7).create();
-  ScriptApp.newTrigger('eveningCheck').timeBased().everyDays(1).atHour(21).create();
-  ScriptApp.newTrigger('weeklyReview').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).create();
-  ScriptApp.newTrigger('monthlyReview').timeBased().onMonthDay(1).atHour(8).create();
+  ScriptApp.newTrigger('tick').timeBased().everyMinutes(15).create(); // ตรวจกติกาแจ้งเตือนทุก 15 นาที
 }
 
 function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
@@ -84,7 +88,9 @@ function readLog_() {
   });
 }
 function readTable_(name, cols) {
-  var v = ss_().getSheetByName(name).getDataRange().getValues();
+  var sh = ss_().getSheetByName(name);
+  if (!sh) return [];
+  var v = sh.getDataRange().getValues();
   var head = v.shift();
   return v.filter(function (r) { return r[0] !== ''; }).map(function (r) {
     var o = {}; cols.forEach(function (c) { var i = head.indexOf(c); var x = i >= 0 ? r[i] : ''; o[c] = Object.prototype.toString.call(x) === '[object Date]' ? x.getTime() : x; });
@@ -191,6 +197,7 @@ function snapshot_() {
   return { year: YEAR, cats: CATS, goals: goals, progress: compute_(goals, log, now_()),
            recent: log.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 30),
            charts: charts_(goals, log, now_()),
+           alerts: readTable_('Alerts', ALERT_COLS).map(function (a) { a.last_sent = String(a.last_sent || '').replace(/^d/, ''); return a; }),
            reviews: readTable_('Reviews', REVIEW_COLS).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 12),
            decisions: readTable_('Decisions', DECISION_COLS).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 20),
            premortems: readTable_('Premortems', PM_COLS) };
@@ -240,6 +247,37 @@ function apiDeleteLog(key, ts, goalId) {
     for (var i = v.length - 1; i >= 1; i--)
       if (String(v[i][1]) === String(goalId) && new Date(v[i][0]).getTime() === Number(ts)) { sh.deleteRow(i + 1); break; }
     return snapshot_();
+  });
+}
+function apiSaveAlert(key, a) {
+  return api_(key, function () {
+    var sh = ss_().getSheetByName('Alerts'), v = sh.getDataRange().getValues(), head = v[0];
+    if (!a.id) a.id = 'a' + Date.now().toString(36);
+    a.enabled = a.enabled === true || a.enabled === 'true';
+    a.time = Number(a.time) || 0;
+    for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(a.id)) {
+      a.last_sent = v[i][head.indexOf('last_sent')];
+      sh.getRange(i + 1, 1, 1, ALERT_COLS.length).setValues([ALERT_COLS.map(function (c) { return a[c] === undefined ? '' : a[c]; })]);
+      return snapshot_();
+    }
+    a.last_sent = '';
+    sh.appendRow(ALERT_COLS.map(function (c) { return a[c] === undefined ? '' : a[c]; }));
+    return snapshot_();
+  });
+}
+function apiDeleteAlert(key, id) {
+  return api_(key, function () {
+    var sh = ss_().getSheetByName('Alerts'), v = sh.getDataRange().getValues();
+    for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === String(id)) sh.deleteRow(i + 1);
+    return snapshot_();
+  });
+}
+function apiTestAlert(key, id) {
+  return api_(key, function () {
+    var r = readTable_('Alerts', ALERT_COLS).filter(function (a) { return String(a.id) === String(id); })[0];
+    if (!r) throw new Error('ไม่พบกติกานี้');
+    fireAlert_(r, true);
+    return 'ok';
   });
 }
 function apiSaveReview(key, r) {
@@ -328,8 +366,20 @@ var ALIASES = { 'อ่าน': 'l1', 'หนังสือ': 'l1', 'ไดอ�
 function handleText_(text) {
   var owner = PropertiesService.getScriptProperties().getProperty('OWNER_CHAT_ID');
   var goals = readGoals_();
-  if (/^\/(start|help)/.test(text)) return notify_('คำสั่ง:\n/status ภาพรวม\n/today เป้าวันนี้\n/keystone 3 เป้าหลักของสัปดาห์\n/goals รายการเป้าหมาย\n/log <ชื่อเป้า> [ตัวเลข] [โน้ต]\n/luck ask|thank|help <รายละเอียด>\n/review ชนะ | พลาด | บทเรียน | ปัญหาที่ต้อง Solve for X | 3 ก้าวถัดไป\n/decide เรื่อง | ตัวเลือก A | B | C | ที่เลือก | เหตุผล\n/premortem <ชื่อเป้า> | ความเสี่ยง | แผนรับมือ\nหรือพิมพ์ธรรมดา เช่น "อ่านจบ 1 เล่ม", "นอน 7.5", "บริจาค 5k", "done Tokyo Marathon"');
+  if (/^\/(start|help)/.test(text)) return notify_('คำสั่ง:\n/status ภาพรวม\n/today เป้าวันนี้\n/keystone 3 เป้าหลักของสัปดาห์\n/alerts ดู/ตั้งการแจ้งเตือน\n/goals รายการเป้าหมาย\n/log <ชื่อเป้า> [ตัวเลข] [โน้ต]\n/luck ask|thank|help <รายละเอียด>\n/review ชนะ | พลาด | บทเรียน | ปัญหาที่ต้อง Solve for X | 3 ก้าวถัดไป\n/decide เรื่อง | ตัวเลือก A | B | C | ที่เลือก | เหตุผล\n/premortem <ชื่อเป้า> | ความเสี่ยง | แผนรับมือ\nหรือพิมพ์ธรรมดา เช่น "อ่านจบ 1 เล่ม", "นอน 7.5", "บริจาค 5k", "done Tokyo Marathon"');
   if (/^\/keystone/.test(text)) return notify_(keystoneText_());
+  if (/^\/alerts/.test(text)) return notify_(alertsText_());
+  if (/^\/alert\s/.test(text)) {
+    var am = text.split(/\s+/), aid = am[1], av = (am[2] || '').toLowerCase();
+    var sh2 = ss_().getSheetByName('Alerts'), v2 = sh2.getDataRange().getValues(), h2 = v2[0];
+    for (var q = 1; q < v2.length; q++) if (String(v2[q][0]) === aid) {
+      if (av === 'on' || av === 'off') sh2.getRange(q + 1, h2.indexOf('enabled') + 1).setValue(av === 'on');
+      else if (/^\d{1,2}:\d{2}$/.test(av)) sh2.getRange(q + 1, h2.indexOf('time') + 1).setValue(Number(av.replace(':', '')));
+      else return notify_('ใช้: /alert ' + aid + ' on|off|HH:mm');
+      return notify_('อัปเดตแล้ว\n' + alertsText_());
+    }
+    return notify_('ไม่พบ id นี้ ดู /alerts');
+  }
   if (/^\/luck/.test(text)) {
     var lt = text.replace(/^\/luck\s*/, ''), kind = (lt.match(/^(ask|thank|help)/i) || [''])[0].toLowerCase();
     if (!kind) return notify_('ใช้: /luck ask|thank|help <รายละเอียด> เช่น /luck thank ขอบคุณพี่ A ที่แนะนำ');
@@ -457,4 +507,65 @@ function diagnose() {
     });
     Logger.log('ส่งข้อความทดสอบ: ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 120));
   }
+}
+
+
+// ---------- ระบบแจ้งเตือนที่ตั้งค่าได้ (แท็บ Alerts) ----------
+// time = HHMM (เช่น 700 = 07:00), days = เลขวัน 1=จันทร์ ... 7=อาทิตย์ เขียนติดกัน เช่น 12345
+function tick() {
+  var sh = ss_().getSheetByName('Alerts'); if (!sh) return;
+  var v = sh.getDataRange().getValues(), head = v[0];
+  var n = now_(), today = fmtDate_(n), wd = ((n.getDay() + 6) % 7) + 1, minNow = n.getHours() * 60 + n.getMinutes();
+  var col = function (name) { return head.indexOf(name); };
+  for (var i = 1; i < v.length; i++) {
+    var row = v[i], r = {};
+    head.forEach(function (c, k) { r[c] = row[k]; });
+    if (!r.id || !(r.enabled === true || String(r.enabled).toUpperCase() === 'TRUE')) continue;
+    if (String(r.days || '1234567').indexOf(String(wd)) < 0) continue;
+    if (r.type === 'monthly' && n.getDate() !== 1) continue;
+    var tm = Number(r.time) || 0, tmin = Math.floor(tm / 100) * 60 + (tm % 100);
+    if (minNow < tmin || minNow > tmin + 180) continue;       // ส่งภายใน 3 ชม. หลังเวลาที่ตั้ง (กันพลาดรอบ)
+    if (String(r.last_sent) === 'd' + today) continue;
+    sh.getRange(i + 1, col('last_sent') + 1).setValue('d' + today);
+    try { fireAlert_(r, false); } catch (err) { Logger.log('alert ' + r.id + ': ' + err); }
+  }
+}
+function fireAlert_(r, force) {
+  var t = r.type;
+  if (t === 'brief') return morningBrief();
+  if (t === 'evening') { if (force) { var x = todayText_(); return notify_('ก่อนนอนเช็คหน่อย 🌙\n' + x); } return eveningCheck(); }
+  if (t === 'weekly') return weeklyReview();
+  if (t === 'monthly') return monthlyReview();
+  if (t === 'behind') return behindAlert_(force);
+  if (t === 'deadline') return deadlineAlert_(Number(r.param) || 30, force);
+  if (t === 'goal') return goalAlert_(r.goal_id, r.text, force);
+  if (t === 'custom') return notify_(String(r.text || '🔔'));
+}
+function behindAlert_(force) {
+  var snap = snapshot_(), l = snap.goals.filter(function (g) { var p = snap.progress[g.id]; return g.active && !g.parent && p && p.status === 'behind'; });
+  if (!l.length) return force ? notify_('ตอนนี้ไม่มีเป้าที่ตามหลัง 🎉') : null;
+  notify_('🔴 เป้าที่ตามหลัง (' + l.length + ')\n' + l.slice(0, 8).map(function (g) { return '• ' + g.title + ' ' + Math.round(snap.progress[g.id].pct) + '%'; }).join('\n') + '\nเลือกมา 1 เรื่องแล้วทำก้าวแรกวันนี้');
+}
+function deadlineAlert_(days, force) {
+  var snap = snapshot_(), l = snap.goals.filter(function (g) { var p = snap.progress[g.id]; return g.active && g.due && p && !p.done && p.daysLeft !== undefined && p.daysLeft >= 0 && p.daysLeft <= days; })
+    .sort(function (a, b) { return snap.progress[a.id].daysLeft - snap.progress[b.id].daysLeft; });
+  if (!l.length) return force ? notify_('ไม่มีกำหนดที่ใกล้ถึงใน ' + days + ' วัน') : null;
+  notify_('⏰ กำหนดใน ' + days + ' วัน\n' + l.map(function (g) { return '• ' + g.title + ' อีก ' + snap.progress[g.id].daysLeft + ' วัน'; }).join('\n'));
+}
+function goalAlert_(goalId, text, force) {
+  var snap = snapshot_(), g = snap.goals.filter(function (x) { return x.id === goalId; })[0];
+  if (!g) return;
+  var p = snap.progress[g.id] || {};
+  if ((p.done || p.periodDone) && !force) return;               // ทำครบรอบนี้แล้ว ไม่ต้องรบกวน
+  notify_('🔔 ' + (text || 'อย่าลืม: ' + g.title) + (g.type !== 'binary' && g.target ? '\nรอบนี้ ' + (p.cur || 0) + '/' + g.target + ' ' + (g.unit || '') : ''));
+}
+function alertsText_() {
+  var l = readTable_('Alerts', ALERT_COLS);
+  if (!l.length) return 'ยังไม่มีการแจ้งเตือน';
+  var D = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+  return l.map(function (a) {
+    var tm = Number(a.time) || 0, hh = ('0' + Math.floor(tm / 100)).slice(-2) + ':' + ('0' + (tm % 100)).slice(-2);
+    var ds = String(a.days || '1234567'), days = ds.length === 7 ? 'ทุกวัน' : ds.split('').map(function (d) { return D[Number(d) - 1]; }).join(' ');
+    return (a.enabled === true || String(a.enabled).toUpperCase() === 'TRUE' ? '🟢 ' : '⚪ ') + a.id + ' ' + a.name + ' ' + hh + ' (' + days + ')';
+  }).join('\n') + '\n\nแก้: /alert <id> on|off|HH:mm เช่น /alert a1 06:30';
 }
