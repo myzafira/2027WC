@@ -411,6 +411,9 @@ function handleText_(text) {
   if (/^\/status/.test(text)) return notify_(summary_('ภาพรวม'));
   if (/^\/today/.test(text)) return notify_(todayText_());
   if (/^\/goals/.test(text)) return notify_(goals.filter(function (g) { return g.active; }).map(function (g) { return g.id + ' ' + g.title; }).join('\n'));
+  if (!/^\//.test(text) && PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) {
+    try { if (aiHandle_(text, goals)) return; } catch (err) { Logger.log('AI fallback: ' + err); }
+  }
   var t = text.replace(/^\/log\s*/i, '').replace(/^(done|เสร็จ|จบ)\s+/i, 'DONE ');
   var num = t.match(/(-?\d[\d,]*\.?\d*)\s*(k|พัน)?/i), value = 1, q = t;
   var isDone = /^DONE /.test(t);
@@ -568,4 +571,39 @@ function alertsText_() {
     var ds = String(a.days || '1234567'), days = ds.length === 7 ? 'ทุกวัน' : ds.split('').map(function (d) { return D[Number(d) - 1]; }).join(' ');
     return (a.enabled === true || String(a.enabled).toUpperCase() === 'TRUE' ? '🟢 ' : '⚪ ') + a.id + ' ' + a.name + ' ' + hh + ' (' + days + ')';
   }).join('\n') + '\n\nแก้: /alert <id> on|off|HH:mm เช่น /alert a1 06:30';
+}
+
+
+// ---------- ให้ Claude ช่วยตีความข้อความทั่วไป (ต้องมี ANTHROPIC_API_KEY ใน Script Properties; ไม่ใส่ = ใช้แบบจับคำสำคัญ) ----------
+var AI_MODEL = 'claude-haiku-5-5';
+function aiHandle_(text, goals) {
+  var p = PropertiesService.getScriptProperties(), key = (p.getProperty('ANTHROPIC_API_KEY') || '').trim();
+  var snap = snapshot_(), at = now_();
+  var list = goals.filter(function (g) { return g.active; }).map(function (g) {
+    var pr = snap.progress[g.id] || {};
+    return g.id + '|' + g.title + '|' + g.type + (g.unit ? '(' + g.unit + ')' : '') + '|เป้า ' + g.target + '/' + g.period + '|ตอนนี้ ' + Math.round(pr.pct || 0) + '%' + (pr.cur !== undefined ? ' รอบนี้=' + pr.cur : '');
+  }).join('\n');
+  var system = 'คุณคือผู้ช่วยในบอท Telegram ติดตามเป้าหมายปี 2027 ของเจ้าของ วันนี้ ' + fmtDate_(at) + ' ตอบเป็นภาษาไทยสั้นๆ เป็นกันเอง\n' +
+    'หน้าที่: อ่านข้อความของเจ้าของ แล้วตอบเป็น JSON เท่านั้น (ไม่มีข้อความอื่น) รูปแบบ {"reply":"ข้อความตอบ","actions":[{"goal_id":"id","value":ตัวเลข,"note":"โน้ตสั้นๆ"}]}\n' +
+    'กฎ: actions ใส่เฉพาะเมื่อเจ้าของรายงานว่า "ทำแล้ว" และตรงกับเป้าใดเป้าหนึ่งในรายการด้านล่างชัดเจน (เลือก goal_id จากรายการเท่านั้น) ชนิด binary ให้ value=1 ชนิด count ใช้จำนวนครั้ง ชนิด sum ใช้จำนวนรวม (5k=5000) ชนิด level ใช้ค่าที่บอก ' +
+    'ถ้าเป็นคำถามหรือขอสรุป/คำแนะนำ ให้ตอบใน reply จากข้อมูลในรายการ และ actions เป็น [] ห้ามเดาตัวเลขที่ไม่มีในรายการ ถ้าไม่แน่ใจเป้าไหนให้ถามกลับใน reply และ actions เป็น []\n' +
+    'รายการเป้าหมาย (id|ชื่อ|ชนิด|เป้า|ความคืบหน้า):\n' + list;
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({ model: AI_MODEL, max_tokens: 700, system: system, messages: [{ role: 'user', content: text }] })
+  });
+  if (res.getResponseCode() !== 200) throw new Error('AI HTTP ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 200));
+  var raw = JSON.parse(res.getContentText()).content[0].text, m = raw.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('AI no JSON');
+  var out = JSON.parse(m[0]), valid = {}, lines = [];
+  goals.forEach(function (g) { if (g.active) valid[g.id] = g; });
+  (out.actions || []).slice(0, 10).forEach(function (a) {
+    var g = valid[a.goal_id], v = Number(a.value);
+    if (!g || !isFinite(v) || v === 0) return;
+    ss_().getSheetByName('Log').appendRow([new Date(), g.id, v, a.note || text, 'telegram-ai']);
+    lines.push('✅ ' + g.title + ' +' + v + (g.unit ? ' ' + g.unit : ''));
+  });
+  notify_(String(out.reply || 'รับทราบ') + (lines.length ? '\n\n' + lines.join('\n') : ''));
+  return true;
 }
