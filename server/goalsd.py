@@ -519,11 +519,16 @@ def scheduler(db, cfg):
         time.sleep(30)
 
 def main():
+    for st in (sys.stdout, sys.stderr):
+        try: st.reconfigure(encoding="utf-8", errors="replace")
+        except Exception: pass
     cmd = sys.argv[1] if len(sys.argv) > 1 else "serve"
     cfg = load_config(); db = DB(os.path.join(HOME, "goals.db")); seed_if_empty(db); TG.configure(cfg)
     if cmd == "init":
         print("data dir:", HOME); print("dash key:", cfg["dash_key"]); return
     if cmd == "cmd": print(handle_text(db, " ".join(sys.argv[2:]))); return
+    if sys.stdout is None or os.environ.get("GOALSD_LOGFILE"):  # pythonw / Task Scheduler: log to data/goalsd.log
+        f = open(os.path.join(HOME, "goalsd.log"), "a", encoding="utf-8", buffering=1); sys.stdout = sys.stderr = f
     Handler.db, Handler.cfg, Handler.api = db, cfg, API(db)
     threading.Thread(target=scheduler, args=(db, cfg), daemon=True).start()
     if cfg["telegram_poll"] and cfg["bot_token"]: threading.Thread(target=TG.poll_loop, args=(db,), daemon=True).start()

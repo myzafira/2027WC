@@ -1,5 +1,6 @@
 @echo off
-REM Start goalsd on Windows. Double-click, or run at logon via Task Scheduler (see README).
+REM Start goalsd on Windows (normally the scheduled task "goalsd-2027" from install.ps1 does this).
 cd /d "%~dp0"
-python goalsd.py serve
+where python >nul 2>nul && (python goalsd.py serve) || (for /r "%LOCALAPPDATA%\hermes\tools" %%p in (python.exe) do if exist "%%p" ("%%p" goalsd.py serve & goto :done))
+:done
 pause
