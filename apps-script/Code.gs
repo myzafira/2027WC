@@ -263,7 +263,8 @@ function doPost(e) {
     if (m && m.text) {
       var owner = p.getProperty('OWNER_CHAT_ID');
       if (!owner) { tg_(m.chat.id, 'chat id ของคุณคือ ' + m.chat.id + '\nใส่ค่านี้เป็น OWNER_CHAT_ID ใน Script Properties แล้วลองใหม่'); }
-      else if (String(m.chat.id) === String(owner)) handleText_(m.text.trim());
+      else if (String(m.chat.id) === String(owner).trim()) handleText_(m.text.trim());
+      else Logger.log('ข้อความจาก chat id ที่ไม่ใช่เจ้าของ: ' + m.chat.id);
     }
   } catch (err) { Logger.log(err); }
   return ContentService.createTextOutput('ok');
@@ -407,3 +408,26 @@ function eveningCheck() {
 }
 function weeklyReview() { notify_(summary_('สรุปสัปดาห์') + '\n\nถึงเวลา Sunday review (failure résumé) ตอบด้วย:\n/review ชนะ | พลาด | บทเรียน | ปัญหาที่ต้อง Solve for X | 3 ก้าวถัดไป'); }
 function monthlyReview() { notify_(summary_('ทบทวนรายเดือน') + '\n\nทบทวน: อะไรได้ผล อะไรต้องปรับ เป้าไหนควรเพิ่ม/ลด/ลบ แก้ได้ที่ dashboard'); }
+
+// ---------- ตรวจปัญหา: เลือก diagnose แล้วกด Run แล้วดู Execution log ----------
+function diagnose() {
+  var p = PropertiesService.getScriptProperties();
+  ['SHEET_ID', 'DASH_KEY', 'WEBHOOK_KEY', 'BOT_TOKEN', 'WEBAPP_URL', 'OWNER_CHAT_ID'].forEach(function (k) {
+    var v = p.getProperty(k);
+    Logger.log(k + ': ' + (v ? 'มี' + (v !== v.trim() ? ' (มีเว้นวรรคหน้า/หลัง! ลบออก)' : '') : 'ไม่มี'));
+  });
+  var token = (p.getProperty('BOT_TOKEN') || '').trim();
+  var info = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/getWebhookInfo', { muteHttpExceptions: true }).getContentText());
+  var r = info.result || {};
+  Logger.log('webhook ok: ' + info.ok + ', url ตรงกับ WEBAPP_URL: ' + (String(r.url || '').indexOf(p.getProperty('WEBAPP_URL')) === 0) +
+             ', hook ตรงกับ WEBHOOK_KEY: ' + (String(r.url || '').split('hook=')[1] === p.getProperty('WEBHOOK_KEY')));
+  Logger.log('pending: ' + r.pending_update_count + ', last error: ' + (r.last_error_message || 'ไม่มี'));
+  var owner = (p.getProperty('OWNER_CHAT_ID') || '').trim();
+  if (owner) {
+    var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ chat_id: owner, text: 'ทดสอบจาก diagnose ✅ ถ้าเห็นข้อความนี้ แปลว่า token และ OWNER_CHAT_ID ถูกต้อง' })
+    });
+    Logger.log('ส่งข้อความทดสอบ: ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 120));
+  }
+}
