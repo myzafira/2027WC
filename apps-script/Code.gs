@@ -168,10 +168,29 @@ function compute_(goals, log, at) {
   return out;
 }
 
+function charts_(goals, log, at) {
+  var W = 7 * 86400000, N = 12, ws = periodStart_('week', at).getTime(), first = ws - (N - 1) * W;
+  var catOf = {}; goals.forEach(function (g) { catOf[g.id] = g.cat; });
+  var weeks = [], total = [], byCat = {}, sums = {}, cnt = {};
+  for (var i = 0; i < N; i++) { weeks.push(fmtDate_(new Date(first + i * W))); total.push(0); }
+  Object.keys(CATS).forEach(function (c) { byCat[c] = total.slice(); });
+  goals.forEach(function (g) { sums[g.id] = total.slice(); cnt[g.id] = total.slice(); });
+  log.forEach(function (e) {
+    var idx = Math.floor((e.ts - first) / W); if (idx < 0 || idx >= N) return;
+    total[idx]++; var c = catOf[e.goal_id]; if (c) byCat[c][idx]++;
+    if (sums[e.goal_id]) { sums[e.goal_id][idx] += e.value; cnt[e.goal_id][idx]++; }
+  });
+  var series = {};
+  goals.forEach(function (g) {
+    series[g.id] = sums[g.id].map(function (v, i) { return g.type === 'level' && cnt[g.id][i] ? Math.round(10 * v / cnt[g.id][i]) / 10 : v; });
+  });
+  return { weeks: weeks, total: total, byCat: byCat, series: series };
+}
 function snapshot_() {
   var goals = readGoals_(), log = readLog_();
   return { year: YEAR, cats: CATS, goals: goals, progress: compute_(goals, log, now_()),
            recent: log.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 30),
+           charts: charts_(goals, log, now_()),
            reviews: readTable_('Reviews', REVIEW_COLS).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 12),
            decisions: readTable_('Decisions', DECISION_COLS).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 20),
            premortems: readTable_('Premortems', PM_COLS) };
@@ -215,6 +234,14 @@ function apiDeleteGoal(key, id) {
   });
 }
 
+function apiDeleteLog(key, ts, goalId) {
+  return api_(key, function () {
+    var sh = ss_().getSheetByName('Log'), v = sh.getDataRange().getValues();
+    for (var i = v.length - 1; i >= 1; i--)
+      if (String(v[i][1]) === String(goalId) && new Date(v[i][0]).getTime() === Number(ts)) { sh.deleteRow(i + 1); break; }
+    return snapshot_();
+  });
+}
 function apiSaveReview(key, r) {
   return api_(key, function () {
     r.ts = new Date();
