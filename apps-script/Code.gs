@@ -2,27 +2,42 @@
  * 2027 Goals: dashboard + Telegram bot บน Google Apps Script
  * ข้อมูลทั้งหมดอยู่ใน Google Sheet (Drive ของคุณ). ดู README.md สำหรับขั้นตอนติดตั้ง
  */
-var GOAL_COLS = ['id','cat','title','type','target','unit','period','due','parent','active','note'];
+var GOAL_COLS = ['id','cat','title','type','target','unit','period','due','parent','active','note','keystone','role'];
+var REVIEW_COLS = ['ts','wins','failure','lesson','issue','next3'];
+var DECISION_COLS = ['ts','title','optA','optB','optC','choice','why','review_date','outcome'];
+var PM_COLS = ['id','ts','goal_id','risk','response'];
+var MAX_KEYSTONE = 3;
 var LOG_COLS = ['ts','goal_id','value','note','source'];
 var CATS = { health:'สุขภาพ', life:'ชีวิต/เวลา', money:'การเงิน', work:'งาน' };
 var YEAR = 2027;
 
 // ---------- setup ----------
+function ensureSheet_(ss, name, cols) {
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sh.getLastRow() === 0) { sh.appendRow(cols); sh.setFrozenRows(1); return sh; }
+  var have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+  cols.forEach(function (c, i) { if (have.indexOf(c) < 0) sh.getRange(1, sh.getLastColumn() + 1).setValue(c); });
+  return sh;
+}
+
+// รันซ้ำได้อย่างปลอดภัย (ใช้อัปเกรด sheet เมื่อมีฟีเจอร์ใหม่)
 function setup() {
   var props = PropertiesService.getScriptProperties();
-  var ss;
-  var id = props.getProperty('SHEET_ID');
+  var ss, id = props.getProperty('SHEET_ID');
   if (id) ss = SpreadsheetApp.openById(id);
   else { ss = SpreadsheetApp.create('2027 Goals'); props.setProperty('SHEET_ID', ss.getId()); }
-  var g = ss.getSheetByName('Goals') || ss.insertSheet('Goals');
-  var l = ss.getSheetByName('Log') || ss.insertSheet('Log');
-  if (g.getLastRow() === 0) {
-    g.appendRow(GOAL_COLS);
-    var rows = SEED_GOALS.map(function (r) { return r.slice(0, 9).concat([true, r[9]]); });
+  var fresh = !ss.getSheetByName('Goals');
+  var g = ensureSheet_(ss, 'Goals', GOAL_COLS);
+  ensureSheet_(ss, 'Log', LOG_COLS);
+  ensureSheet_(ss, 'Reviews', REVIEW_COLS);
+  ensureSheet_(ss, 'Decisions', DECISION_COLS);
+  ensureSheet_(ss, 'Premortems', PM_COLS);
+  if (g.getLastRow() <= 1) {
+    var rows = SEED_GOALS.map(function (r) {
+      return r.slice(0, 9).concat([true, r[9], KEYSTONE_IDS.indexOf(r[0]) >= 0, LEAD_IDS.indexOf(r[0]) >= 0 ? 'lead' : '']);
+    });
     g.getRange(2, 1, rows.length, GOAL_COLS.length).setValues(rows);
-    g.setFrozenRows(1);
   }
-  if (l.getLastRow() === 0) { l.appendRow(LOG_COLS); l.setFrozenRows(1); }
   var def = ss.getSheetByName('Sheet1'); if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
   if (!props.getProperty('DASH_KEY')) props.setProperty('DASH_KEY', Utilities.getUuid().replace(/-/g, ''));
   if (!props.getProperty('WEBHOOK_KEY')) props.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));
@@ -55,6 +70,8 @@ function readGoals_() {
     o.due = fmtDate_(o.due); o.target = Number(o.target) || 0;
     o.active = !(o.active === false || String(o.active).toUpperCase() === 'FALSE');
     o.parent = o.parent || '';
+    o.keystone = o.keystone === true || String(o.keystone).toUpperCase() === 'TRUE';
+    o.role = o.role || '';
     return o;
   });
 }
@@ -63,6 +80,18 @@ function readLog_() {
   return v.filter(function (r) { return r[0] !== ''; }).map(function (r) {
     return { ts: new Date(r[0]).getTime(), goal_id: String(r[1]), value: Number(r[2]), note: r[3], source: r[4] };
   });
+}
+function readTable_(name, cols) {
+  var v = ss_().getSheetByName(name).getDataRange().getValues();
+  var head = v.shift();
+  return v.filter(function (r) { return r[0] !== ''; }).map(function (r) {
+    var o = {}; cols.forEach(function (c) { var i = head.indexOf(c); var x = i >= 0 ? r[i] : ''; o[c] = Object.prototype.toString.call(x) === '[object Date]' ? x.getTime() : x; });
+    return o;
+  });
+}
+function appendRow_(name, cols, obj) {
+  var sh = ss_().getSheetByName(name), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  sh.appendRow(head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
 }
 function fmtDate_(d) {
   if (!d) return '';
@@ -84,7 +113,7 @@ var PER_YEAR = { day: 365, week: 52, month: 12, quarter: 4, year: 1, once: 1 };
 
 function compute_(goals, log, at) {
   var byId = {}, kids = {};
-  goals.forEach(function (g) { byId[g.id] = g; if (g.parent) (kids[g.parent] = kids[g.parent] || []).push(g); });
+  goals.forEach(function (g) { byId[g.id] = g; if (g.parent && g.role !== 'lead') (kids[g.parent] = kids[g.parent] || []).push(g); });
   var yStart = new Date(YEAR, 0, 1).getTime(), yEnd = new Date(YEAR + 1, 0, 1).getTime();
   var dayOfYear = Math.max(1, Math.min(365, Math.floor((at.getTime() - yStart) / 86400000) + 1));
   var logsBy = {};
@@ -140,7 +169,10 @@ function compute_(goals, log, at) {
 function snapshot_() {
   var goals = readGoals_(), log = readLog_();
   return { year: YEAR, cats: CATS, goals: goals, progress: compute_(goals, log, now_()),
-           recent: log.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 30) };
+           recent: log.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 30),
+           reviews: readTable_('Reviews', REVIEW_COLS).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 12),
+           decisions: readTable_('Decisions', DECISION_COLS).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 20),
+           premortems: readTable_('Premortems', PM_COLS) };
 }
 
 // ---------- API (เรียกจากหน้า dashboard) ----------
@@ -158,6 +190,11 @@ function apiSaveGoal(key, g) {
   return api_(key, function () {
     var sh = ss_().getSheetByName('Goals');
     var v = sh.getDataRange().getValues();
+    g.keystone = g.keystone === true || g.keystone === 'true';
+    if (g.keystone) {
+      var others = readGoals_().filter(function (x) { return x.keystone && x.active && x.id !== g.id; });
+      if (others.length >= MAX_KEYSTONE) throw new Error('keystone ได้สูงสุด ' + MAX_KEYSTONE + ' เป้า (Rule of Three) เอาของเดิมออกก่อน');
+    }
     var row = GOAL_COLS.map(function (c) { return g[c] === undefined ? '' : g[c]; });
     if (!g.id) { g.id = 'g' + Date.now().toString(36); row[0] = g.id; row[9] = true; }
     for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(g.id)) { sh.getRange(i + 1, 1, 1, row.length).setValues([row]); return snapshot_(); }
@@ -172,6 +209,38 @@ function apiDeleteGoal(key, id) {
     var changed = true;
     while (changed) { changed = false; for (var i = 1; i < v.length; i++) if (ids[v[i][8]] && !ids[v[i][0]]) { ids[v[i][0]] = 1; changed = true; } }
     for (var j = v.length - 1; j >= 1; j--) if (ids[v[j][0]]) sh.deleteRow(j + 1);
+    return snapshot_();
+  });
+}
+
+function apiSaveReview(key, r) {
+  return api_(key, function () {
+    r.ts = new Date();
+    appendRow_('Reviews', REVIEW_COLS, r);
+    ss_().getSheetByName('Log').appendRow([new Date(), 'r1', 1, 'weekly review', 'web']);
+    return snapshot_();
+  });
+}
+function apiSaveDecision(key, d) {
+  return api_(key, function () { d.ts = new Date(); appendRow_('Decisions', DECISION_COLS, d); return snapshot_(); });
+}
+function apiSetDecisionOutcome(key, ts, outcome) {
+  return api_(key, function () {
+    var sh = ss_().getSheetByName('Decisions'), v = sh.getDataRange().getValues(), col = v[0].indexOf('outcome') + 1;
+    for (var i = 1; i < v.length; i++) if (new Date(v[i][0]).getTime() === Number(ts)) sh.getRange(i + 1, col).setValue(outcome);
+    return snapshot_();
+  });
+}
+function apiSavePremortem(key, goalId, risk, response) {
+  return api_(key, function () {
+    appendRow_('Premortems', PM_COLS, { id: 'p' + Date.now().toString(36), ts: new Date(), goal_id: goalId, risk: risk, response: response });
+    return snapshot_();
+  });
+}
+function apiDeletePremortem(key, id) {
+  return api_(key, function () {
+    var sh = ss_().getSheetByName('Premortems'), v = sh.getDataRange().getValues();
+    for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === String(id)) sh.deleteRow(i + 1);
     return snapshot_();
   });
 }
@@ -229,7 +298,36 @@ var ALIASES = { 'อ่าน': 'l1', 'หนังสือ': 'l1', 'ไดอ�
 function handleText_(text) {
   var owner = PropertiesService.getScriptProperties().getProperty('OWNER_CHAT_ID');
   var goals = readGoals_();
-  if (/^\/(start|help)/.test(text)) return notify_('คำสั่ง:\n/status ภาพรวม\n/today เป้าวันนี้\n/goals รายการเป้าหมาย\n/log <ชื่อเป้า> [ตัวเลข] [โน้ต]\nหรือพิมพ์ธรรมดา เช่น "อ่านจบ 1 เล่ม", "นอน 7.5", "บริจาค 5000", "done Tokyo Marathon"');
+  if (/^\/(start|help)/.test(text)) return notify_('คำสั่ง:\n/status ภาพรวม\n/today เป้าวันนี้\n/keystone 3 เป้าหลักของสัปดาห์\n/goals รายการเป้าหมาย\n/log <ชื่อเป้า> [ตัวเลข] [โน้ต]\n/luck ask|thank|help <รายละเอียด>\n/review ชนะ | พลาด | บทเรียน | ปัญหาที่ต้อง Solve for X | 3 ก้าวถัดไป\n/decide เรื่อง | ตัวเลือก A | B | C | ที่เลือก | เหตุผล\n/premortem <ชื่อเป้า> | ความเสี่ยง | แผนรับมือ\nหรือพิมพ์ธรรมดา เช่น "อ่านจบ 1 เล่ม", "นอน 7.5", "บริจาค 5k", "done Tokyo Marathon"');
+  if (/^\/keystone/.test(text)) return notify_(keystoneText_());
+  if (/^\/luck/.test(text)) {
+    var lt = text.replace(/^\/luck\s*/, ''), kind = (lt.match(/^(ask|thank|help)/i) || [''])[0].toLowerCase();
+    if (!kind) return notify_('ใช้: /luck ask|thank|help <รายละเอียด> เช่น /luck thank ขอบคุณพี่ A ที่แนะนำ');
+    ss_().getSheetByName('Log').appendRow([new Date(), 'x1', 1, lt, 'telegram']);
+    var xp = compute_(readGoals_(), readLog_(), now_())['x1'];
+    return notify_('บันทึก luck action (' + kind + ') แล้ว สัปดาห์นี้ ' + (xp ? xp.cur : '?') + '/3');
+  }
+  if (/^\/review/.test(text)) {
+    var f = text.replace(/^\/review\s*/, '').split('|').map(function (x) { return x.trim(); });
+    if (f.length < 3) return notify_('ใช้: /review ชนะ | พลาด | บทเรียน | ปัญหาที่ต้อง Solve for X | 3 ก้าวถัดไป (ใส่ได้อย่างน้อย 3 ช่องแรก)');
+    appendRow_('Reviews', REVIEW_COLS, { ts: new Date(), wins: f[0], failure: f[1], lesson: f[2], issue: f[3] || '', next3: f[4] || '' });
+    ss_().getSheetByName('Log').appendRow([new Date(), 'r1', 1, 'weekly review', 'telegram']);
+    return notify_('บันทึก review แล้ว ✅ บทเรียน: ' + f[2] + (f[4] ? '\n3 ก้าวถัดไป: ' + f[4] : ''));
+  }
+  if (/^\/decide/.test(text)) {
+    var d = text.replace(/^\/decide\s*/, '').split('|').map(function (x) { return x.trim(); });
+    if (d.length < 5) return notify_('ใช้: /decide เรื่อง | ตัวเลือก A | B | C | ที่เลือก | เหตุผล\nแต่ละตัวเลือกควรบอก ราคา/เวลา/ผลตอบแทน/กรณีแย่สุด');
+    var rd = new Date(); rd.setMonth(rd.getMonth() + 3);
+    appendRow_('Decisions', DECISION_COLS, { ts: new Date(), title: d[0], optA: d[1], optB: d[2], optC: d[3], choice: d[4], why: d[5] || '', review_date: fmtDate_(rd) });
+    return notify_('บันทึกการตัดสินใจแล้ว จะเตือนทบทวนผลวันที่ ' + fmtDate_(rd));
+  }
+  if (/^\/premortem/.test(text)) {
+    var pm = text.replace(/^\/premortem\s*/, '').split('|').map(function (x) { return x.trim(); });
+    var pg = findGoal_(goals, pm[0] || '');
+    if (!pg || pm.length < 3) return notify_('ใช้: /premortem <ชื่อเป้า> | อะไรอาจพัง | แผนรับมือ');
+    appendRow_('Premortems', PM_COLS, { id: 'p' + Date.now().toString(36), ts: new Date(), goal_id: pg.id, risk: pm[1], response: pm[2] });
+    return notify_('เพิ่ม pre-mortem ให้ "' + pg.title + '" แล้ว');
+  }
   if (/^\/status/.test(text)) return notify_(summary_('ภาพรวม'));
   if (/^\/today/.test(text)) return notify_(todayText_());
   if (/^\/goals/.test(text)) return notify_(goals.filter(function (g) { return g.active; }).map(function (g) { return g.id + ' ' + g.title; }).join('\n'));
@@ -248,8 +346,14 @@ function handleText_(text) {
 }
 
 function icon_(s) { return { done: '✅', ahead: '🟢', ontrack: '🟡', soon: '🟠', behind: '🔴', none: '⚪' }[s] || '⚪'; }
+function dstr_(x) { return typeof x === 'number' ? fmtDate_(new Date(x)) : String(x).slice(0, 10); }
+function keystoneText_() {
+  var snap = snapshot_(), ks = snap.goals.filter(function (g) { return g.active && g.keystone; });
+  if (!ks.length) return 'ยังไม่ได้เลือก keystone (สูงสุด 3 เป้า) ตั้งได้ใน dashboard';
+  return 'Keystone สัปดาห์นี้ (Rule of Three)\n' + ks.map(function (g) { var p = snap.progress[g.id] || {}; return icon_(p.status) + ' ' + g.title + ' ' + Math.min(p.pct || 0, 999) + '%'; }).join('\n');
+}
 function summary_(title) {
-  var snap = snapshot_(), lines = [title + ' ' + fmtDate_(now_())];
+  var snap = snapshot_(), lines = [title + ' ' + fmtDate_(now_()), '', keystoneText_()];
   Object.keys(CATS).forEach(function (c) {
     var gs = snap.goals.filter(function (g) { return g.cat === c && g.active && !g.parent; });
     if (!gs.length) return;
@@ -286,11 +390,18 @@ function coach_(g, pr) {
 function morningBrief() {
   var snap = snapshot_(), soon = [];
   snap.goals.forEach(function (g) { var p = snap.progress[g.id]; if (g.active && g.due && p && !p.done && p.daysLeft !== undefined && p.daysLeft <= 30 && p.daysLeft >= 0) soon.push('⏰ ' + g.title + ' อีก ' + p.daysLeft + ' วัน'); });
-  notify_('อรุณสวัสดิ์ 🌅\n' + todayText_() + (soon.length ? '\n\n' + soon.join('\n') : '') + '\n\n' + COACH[new Date().getDate() % COACH.length]);
+  var nopm = snap.goals.filter(function (g) {
+    var p = snap.progress[g.id];
+    return g.active && g.due && p && !p.done && p.daysLeft !== undefined && p.daysLeft <= 45 && p.daysLeft >= 0 &&
+      !snap.premortems.some(function (m) { return m.goal_id === g.id; });
+  }).map(function (g) { return '⚠️ ยังไม่มี pre-mortem: ' + g.title + ' (/premortem ' + g.title + ' | ความเสี่ยง | แผนรับมือ)'; });
+  var dueDec = snap.decisions.filter(function (d) { return d.review_date && !d.outcome && dstr_(d.review_date) <= fmtDate_(now_()); })
+    .map(function (d) { return '🔁 ทบทวนผลการตัดสินใจ: ' + d.title; });
+  notify_('อรุณสวัสดิ์ 🌅\n' + keystoneText_() + '\n\n' + todayText_() + (soon.length ? '\n\n' + soon.join('\n') : '') + (nopm.length ? '\n\n' + nopm.join('\n') : '') + (dueDec.length ? '\n\n' + dueDec.join('\n') : '') + '\n\n' + COACH[new Date().getDate() % COACH.length]);
 }
 function eveningCheck() {
   var t = todayText_();
   if (t.split('\n').length > 1) notify_('ก่อนนอนเช็คหน่อย 🌙\n' + t + '\nพิมพ์บันทึกได้เลย เช่น "ไดอารี่"');
 }
-function weeklyReview() { notify_(summary_('สรุปสัปดาห์') + '\n\nสิ่งที่ได้เรียนรู้สัปดาห์นี้? ตอบกลับเพื่อจด'); }
+function weeklyReview() { notify_(summary_('สรุปสัปดาห์') + '\n\nถึงเวลา Sunday review (failure résumé) ตอบด้วย:\n/review ชนะ | พลาด | บทเรียน | ปัญหาที่ต้อง Solve for X | 3 ก้าวถัดไป'); }
 function monthlyReview() { notify_(summary_('ทบทวนรายเดือน') + '\n\nทบทวน: อะไรได้ผล อะไรต้องปรับ เป้าไหนควรเพิ่ม/ลด/ลบ แก้ได้ที่ dashboard'); }

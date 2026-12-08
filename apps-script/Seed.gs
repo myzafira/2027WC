@@ -32,5 +32,12 @@ var SEED_GOALS = [
   ['w5','work','ศึกษา Quantum','binary',1,'','once','2027-12-31','',''],
   ['w6','work','Trauma','binary',1,'','once','2027-12-31','','ยังไม่ทราบรายละเอียด แตกเป็นเป้าย่อยได้'],
   ['w7','work','Inter','binary',1,'','once','2027-12-31','','ยังไม่ทราบรายละเอียด'],
-  ['w8','work','Fit Lab','binary',1,'','once','2027-12-31','','ยังไม่ทราบรายละเอียด']
+  ['w8','work','Fit Lab','binary',1,'','once','2027-12-31','','ยังไม่ทราบรายละเอียด'],
+  // เพิ่มจากหนังสือ (Next Five Moves + Tina Seelig)
+  ['r1','life','ทบทวนวันอาทิตย์ (wins / failure résumé / next 3)','count',1,'ครั้ง','week','','','บันทึกอัตโนมัติเมื่อส่ง review'],
+  ['x1','life','Luck actions: ขอ 1 / ขอบคุณ 1 / ช่วยหรือแนะนำ 1 ต่อสัปดาห์','count',3,'ครั้ง','week','','','ใช้ /luck ask|thank|help ใน Telegram'],
+  ['h6l','health','(นำ) วิ่งสะสม กม./สัปดาห์ สำหรับ Great Wall','sum',30,'กม.','week','','h6','ตัวอย่าง ปรับตามแผนซ้อมจริง'],
+  ['m4l','money','(นำ) ปล่อยฟีเจอร์/เนื้อหาใหม่ MyGoodDay','count',1,'ชิ้น','week','','m4','ตัวอย่าง ตัวชี้วัดนำของรายได้']
 ];
+var KEYSTONE_IDS = ['h1','h2','l1'];  // ข้อเสนอเริ่มต้น (Rule of Three) เปลี่ยนได้ใน dashboard
+var LEAD_IDS = ['h6l','m4l'];
