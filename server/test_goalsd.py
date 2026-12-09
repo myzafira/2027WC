@@ -90,4 +90,23 @@ class T(unittest.TestCase):
         self.assertEqual(ev[-1]["title"], "🏁 วันแข่ง"); self.assertEqual(ev[-1]["date"], "2027-05-01")
         lr = [int(e["detail"].split()[0]) for e in ev if e["title"] == "Long Run"]; self.assertLessEqual(max(lr), 32); self.assertTrue(all(e["date"] >= "2027-03-10" for e in ev))
         self.assertTrue(g.icon_png().startswith(b"\x89PNG"))
+
+class GarminPlan(unittest.TestCase):
+    def test_plan_dedupe(self):
+        import garmin_sync as gs
+        acts = [{"activityId": 1, "startTimeLocal": "2027-03-10 06:00:00", "activityType": {"typeKey": "running"}, "distance": 8200, "duration": 2700},
+                {"activityId": 2, "startTimeLocal": "2027-03-10 18:00:00", "activityType": {"typeKey": "strength_training"}, "distance": 0, "duration": 1800},
+                {"activityId": 3, "startTimeLocal": "2027-03-10 12:00:00", "activityType": {"typeKey": "walking"}, "distance": 2000, "duration": 1500},
+                {"activityId": 4, "startTimeLocal": "2027-03-09 07:00:00", "activityType": {"typeKey": "running"}, "distance": 5000, "duration": 1700}]
+        logs, marks = gs.plan(acts, {"2027-03-10": 7.4, "2027-03-09": 0}, {"h1": {"2027-03-09"}}, set())
+        by = {}
+        for l in logs: by.setdefault(l["goal_id"], []).append(l)
+        self.assertEqual([l["value"] for l in by["h6l"]], [5.0, 8.2]); self.assertEqual(len(by["h1"]), 1)   # 03-09 already logged by hand; 03-10 counted once
+        self.assertEqual(by["h2"][0]["value"], 7.4); self.assertIn("5:40/กม.", by["h6l"][0]["note"])
+        self.assertIn("act:3", marks)
+        again, _ = gs.plan(acts, {"2027-03-10": 7.4}, {}, set(marks)); self.assertEqual(again, [])
+    def test_log_ts_param(self):
+        db = g.DB(os.path.join(tempfile.mkdtemp(), "t.db")); g.seed_if_empty(db)
+        g.add_log(db, "l1", 1, "x", "garmin", "2027-03-08 06:30"); e = db.q("SELECT ts FROM log")[0]["ts"]
+        self.assertEqual(datetime.fromtimestamp(e / 1000, g.TZ).strftime("%Y-%m-%d %H:%M"), "2027-03-08 06:30")
 if __name__ == "__main__": unittest.main(verbosity=2)

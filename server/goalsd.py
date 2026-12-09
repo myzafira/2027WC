@@ -376,8 +376,18 @@ def find_goal(goals, q):
         if s > bs: bs, best = s, g
     return best
 
-def add_log(db, goal_id, value, note="", source="web"):
-    db.x("INSERT INTO log(ts,goal_id,value,note,source) VALUES(?,?,?,?,?)", (ms(now()), goal_id, float(value), note or "", source))
+def parse_ts(v):
+    """None -> now; int/float ms; or 'YYYY-MM-DD[ T]HH:MM[:SS]' / 'YYYY-MM-DD' in local (UTC+7) time."""
+    if v in (None, ""): return ms(now())
+    if isinstance(v, (int, float)) or str(v).isdigit(): return int(v)
+    t = str(v).replace("T", " ")[:19]
+    for f in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try: return ms(datetime.strptime(t, f).replace(tzinfo=TZ))
+        except ValueError: pass
+    raise ValueError("bad ts: %s" % v)
+
+def add_log(db, goal_id, value, note="", source="web", ts=None):
+    db.x("INSERT INTO log(ts,goal_id,value,note,source) VALUES(?,?,?,?,?)", (parse_ts(ts), goal_id, float(value), note or "", source))
 
 def handle_text(db, text):
     """Rule-based command handler. Returns reply text. Hermes can call this via /api/command or use its own AI and call add_log."""
@@ -683,7 +693,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0); body = json.loads(self.rfile.read(n) or b"{}")
             if u.path == "/api/command": return self._send(200, json.dumps({"ok": True, "reply": handle_text(self.db, body.get("text", ""))}, ensure_ascii=False))
             if u.path == "/api/log":   # for Hermes: {"goal_id":"l1","value":1,"note":"..."}
-                add_log(self.db, body["goal_id"], body.get("value", 1), body.get("note", ""), body.get("source", "hermes"))
+                add_log(self.db, body["goal_id"], body.get("value", 1), body.get("note", ""), body.get("source", "hermes"), body.get("ts"))
                 p = snapshot(self.db)["progress"].get(body["goal_id"], {}); return self._send(200, json.dumps({"ok": True, "progress": p}, ensure_ascii=False))
             if u.path == "/api/notify": return self._send(200, json.dumps({"ok": TG.send(body.get("text", ""))}))
             name = u.path[len("/api/"):]
