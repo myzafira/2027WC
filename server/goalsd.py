@@ -187,12 +187,66 @@ def history(logs, n=15):
         if len(lst) < n: lst.append(e)
     return h
 
+def heat_data(logs, at, weeks=17):
+    """Per-day log counts (overall and per goal) for the last `weeks` weeks, plus streaks."""
+    first = period_start("week", at) - timedelta(weeks=weeks - 1); fm = ms(first)
+    allc, per, days = {}, {}, set()
+    for e in logs:
+        d = datetime.fromtimestamp(e["ts"] / 1000, TZ).date(); days.add(d)
+        if e["ts"] < fm: continue
+        k = d.isoformat(); allc[k] = allc.get(k, 0) + 1
+        gd = per.setdefault(e["goal_id"], {}); gd[k] = gd.get(k, 0) + 1
+    today = at.date(); cur = 0; d = today if today in days else today - timedelta(days=1)
+    while d in days: cur += 1; d -= timedelta(days=1)
+    best = run = 0; prev = None
+    for d in sorted(days):
+        run = run + 1 if prev and (d - prev).days == 1 else 1; best = max(best, run); prev = d
+    return {"start": first.date().isoformat(), "weeks": weeks, "all": allc, "goals": per, "streak": cur, "best": best, "activeDays": len(days)}
+
+# ---------- training plan generator (template; goal must be a race with a due date) ----------
+def race_plan(race_date, race_km, start, long_start=None, peak_km=None):
+    """Weekly template counting back from race day. Mon rest, Tue easy, Wed quality, Thu easy, Fri shakeout/strength, Sat easy, Sun long run.
+    Long run grows by at most 2 km a week with a cut-back week every 4th week, then tapers. A generic template, not coaching advice."""
+    race_km = float(race_km); full = race_km >= 40; half = 20 <= race_km < 40
+    peak = peak_km or (32 if full else 18 if half else 10)
+    weeks = max(1, (race_date - start).days // 7 + 1)
+    long0 = long_start or round(peak * 0.55)
+    taper = [0.8, 0.65, 0.5] if full else [0.7, 0.5] if half else [0.6]      # earliest -> latest
+    longs = {}; cur = long0; k = 0
+    build_weeks = [w for w in range(weeks) if (weeks - 1 - w) > len(taper)]
+    for n, w in enumerate(build_weeks):
+        if n % 4 == 3 and len(build_weeks) > 4: longs[w] = (round(cur * 0.7), "สัปดาห์พัก (ลดระยะ)"); continue
+        longs[w] = (min(peak, round(cur)), "สะสมระยะ"); cur = min(peak, cur + 2)
+    top = max([v[0] for v in longs.values()] or [long0])
+    for w in range(weeks):
+        left = weeks - 1 - w
+        if 1 <= left <= len(taper): longs[w] = (round(top * taper[len(taper) - left]), "ลดโหลด (taper)")
+        elif left == 0: longs[w] = (None, "สัปดาห์แข่ง")
+    plan = []
+    for w in range(weeks):
+        mon = race_date - timedelta(days=race_date.weekday()) - timedelta(weeks=weeks - 1 - w)
+        lr, label = longs[w]; left = weeks - 1 - w
+        base = max(4, round(top * 0.2)); qual = max(5, round(top * 0.25))
+        days = {1: ("พักเต็มที่", ""), 2: ("วิ่งเบา", "%d กม. เร็วสบาย คุยได้" % base), 3: ("วิ่งคุณภาพ", "%d กม. มีช่วงเร็ว/เทมโป" % qual),
+                4: ("วิ่งเบา", "%d กม." % base), 5: ("เวท/ยืดเหยียด", "30 นาที"), 6: ("วิ่งเบา", "%d กม. หรือ 20 นาที" % max(3, base // 2)),
+                7: ("Long Run", "%d กม. ช้ากว่า pace แข่ง" % lr if lr else "")}
+        for dow in range(1, 8):
+            d = mon + timedelta(days=dow - 1)
+            if d < start or d > race_date: continue
+            t, det = days[dow]
+            if d == race_date: t, det = "🏁 วันแข่ง", "%s กม." % fnum(race_km)
+            elif left == 0 and dow in (2, 3, 4): t, det = "วิ่งเบา", "3 กม. + 4 ช่วงเร่งสั้น" if dow == 3 else "3-5 กม. + ยืดเหยียด"
+            elif left == 0 and dow >= 5: continue
+            elif dow == 7 and not lr: continue
+            plan.append({"date": d.isoformat(), "week": w + 1, "phase": label, "title": t, "detail": det})
+    return plan
+
 def snapshot(db):
     goals = read_goals(db); logs = db.q("SELECT ts,goal_id,value,note,source FROM log ORDER BY ts")
     alerts = db.q("SELECT * FROM alerts")
     for a in alerts: a["enabled"] = bool(a["enabled"]); a["last_sent"] = (a["last_sent"] or "").lstrip("d")
     return {"year": YEAR, "cats": CATS, "goals": goals, "progress": compute(goals, logs, now()),
-            "recent": list(reversed(logs))[:30], "history": history(logs), "doy": max(0, int((now() - datetime(YEAR, 1, 1, tzinfo=TZ)).total_seconds() // 86400) + 1) if now() >= datetime(YEAR, 1, 1, tzinfo=TZ) else 0, "charts": charts(goals, logs, now()), "alerts": alerts,
+            "recent": list(reversed(logs))[:30], "history": history(logs), "heat": heat_data(logs, now()), "doy": max(0, int((now() - datetime(YEAR, 1, 1, tzinfo=TZ)).total_seconds() // 86400) + 1) if now() >= datetime(YEAR, 1, 1, tzinfo=TZ) else 0, "charts": charts(goals, logs, now()), "alerts": alerts,
             "reviews": db.q("SELECT ts,wins,failure,lesson,issue,next3 FROM reviews ORDER BY ts DESC LIMIT 12"),
             "decisions": db.q("SELECT ts,title,optA,optB,optC,choice,why,review_date,outcome FROM decisions ORDER BY ts DESC LIMIT 20"),
             "premortems": db.q("SELECT id,ts,goal_id,risk,response FROM premortems")}
@@ -413,6 +467,16 @@ def weekly_digest(db, days=7):
             "goals": lines, "behind": behind, "no_logs_this_week": quiet, "notes": notes,
             "last_review": rv, "keystone": [g["title"] for g in snap["goals"] if g["active"] and g["keystone"]]}
 
+def plan_for(db, goal_id, km=None, peak=None, start=None, long0=None):
+    g = next((x for x in read_goals(db) if x["id"] == goal_id), None)
+    if not g or not g["due"]: raise ValueError("เป้าหมายนี้ไม่มีวันกำหนด")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:k|กม)", g["note"] or "", re.I)
+    km = float(km) if km else (float(m.group(1)) if m else 42.195)
+    race = datetime.strptime(g["due"], "%Y-%m-%d").date()
+    start = datetime.strptime(start, "%Y-%m-%d").date() if start else max(now().date(), race - timedelta(weeks=20))
+    return {"goal": g["title"], "race": race.isoformat(), "km": km, "start": start.isoformat(),
+            "events": race_plan(race, km, start, long_start=float(long0) if long0 else None, peak_km=float(peak) if peak else None)}
+
 def weekly_text(db, days=7):
     d = weekly_digest(db, days)
     out = ["ข้อมูลสรุป %d วันล่าสุด (ณ %s) บันทึกรวม %d ครั้ง" % (days, d["asOf"], d["total_logs"]), "", "รายเป้าหมาย (⭐=Keystone)"] + d["goals"]
@@ -568,6 +632,24 @@ def sync_once(db, cfg, last_hash=[""]):
         last_hash[0] = h; return True
     except Exception as e: print("sheet sync failed:", e, file=sys.stderr); return False
 
+_ICON = []
+def icon_png(size=192):
+    """Tiny pure-python PNG: indigo tile with white target rings (home-screen icon)."""
+    import struct, zlib
+    if _ICON: return _ICON[0]
+    cx = cy = size / 2; rows = []
+    for y in range(size):
+        row = bytearray([0])
+        for x in range(size):
+            r = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / (size / 2)
+            if r < 0.14 or 0.34 < r < 0.5 or 0.68 < r < 0.82: px = (255, 255, 255)
+            else: px = (79, 70, 229)
+            row += bytes(px)
+        rows.append(bytes(row))
+    def chunk(t, d): c = struct.pack(">I", len(d)) + t + d; return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
+    _ICON.append(png); return png
+
 # ---------------- HTTP ----------------
 class Handler(BaseHTTPRequestHandler):
     db = None; cfg = None; api = None
@@ -582,10 +664,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path); qs = parse_qs(u.query)
         if u.path == "/healthz": return self._send(200, "ok", "text/plain")
+        if u.path == "/icon.png": return self._send(200, icon_png(), "image/png")
         if not self._auth(qs): return self._send(401, "ต้องมีลิงก์ที่มี ?k=รหัส", "text/plain; charset=utf-8")
         if u.path in ("/", "/index.html"): return self._send(200, open(os.path.join(HERE, "static", "index.html"), "rb").read(), "text/html; charset=utf-8")
         if u.path == "/api/status": return self._send(200, summary(snapshot(self.db), "ภาพรวม"), "text/plain; charset=utf-8")
         if u.path == "/api/context": return self._send(200, ai_context(self.db), "text/plain; charset=utf-8")
+        if u.path == "/api/plan":
+            try: return self._send(200, json.dumps(plan_for(self.db, (qs.get("goal") or ["h3"])[0], (qs.get("km") or [None])[0], (qs.get("peak") or [None])[0], (qs.get("start") or [None])[0], (qs.get("long") or [None])[0]), ensure_ascii=False))
+            except Exception as e: return self._send(400, json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         if u.path == "/api/weekly": return self._send(200, weekly_text(self.db), "text/plain; charset=utf-8")
         if u.path == "/api/weekly.json": return self._send(200, json.dumps(weekly_digest(self.db), ensure_ascii=False))
         if u.path == "/api/snapshot": return self._send(200, json.dumps(snapshot(self.db), ensure_ascii=False))

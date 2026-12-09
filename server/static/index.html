@@ -2,6 +2,9 @@
 <html lang="th"><head><base target="_top"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เป้าหมาย 2027"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#4f46e5;--accs:#eef2ff;
 --good:#16a34a;--mid:#d97706;--warn:#ea580c;--bad:#dc2626;--none:#94a3b8;
@@ -61,6 +64,9 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
 .ck.on{background:var(--good);border-color:var(--good);color:#fff}
 .search{margin:6px 0 4px}
+.streak{display:flex;gap:10px;margin:10px 0}.streak>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.streak b{font-size:22px;display:block}.streak span{font-size:12px;color:var(--mut)}
+.hm text{fill:var(--mut);font-size:9px}
 .hr+.hr{border-top:1px solid var(--line)}
 </style></head><body>
 <header><div class="wrap"><div class="grow"><h1>เป้าหมาย 2027<small id="sub"></small></h1></div><div id="hring"></div></div></header>
@@ -108,6 +114,14 @@ function spark(vals,color){var w=120,h=34,n=vals.length,max=Math.max.apply(null,
 function paceRow(g,showTitle){var p=P(g.id);if(!p.ytdTarget)return '';var pctY=Math.min(100,100*p.ytd/p.ytdTarget),exp=Math.min(100,100*(p.expected||0)/p.ytdTarget),u=esc(g.unit||''),pre=p.status==='pre',gap=(p.expected||0)-p.ytd;
  var say=pre?'ยังไม่เริ่ม นับตั้งแต่ 1 ม.ค. '+S.year:(gap>0?'ขาดอีก <b>'+fmt(gap)+' '+u+'</b> ถึงจะทันแผน':'นำแผน <b>'+fmt(-gap)+' '+u+'</b>');
  return '<div style="margin:14px 0"><div class="row sp"><span class="t" style="font-size:14px">'+(showTitle===false?'ความคืบหน้าปีนี้':esc(g.title))+'</span><span class="pill '+(ST[p.status]||['',''])[1]+'">'+(ST[p.status]||['',''])[0]+'</span></div><div style="position:relative;height:10px;background:var(--line);border-radius:99px;margin:8px 0"><i style="position:absolute;left:0;top:0;height:100%;width:'+pctY+'%;background:'+stColor(p.status)+';border-radius:99px"></i>'+(pre?'':'<i style="position:absolute;top:-3px;height:16px;width:2px;background:var(--ink);left:'+exp+'%"></i>')+'</div><div class="s">ทำแล้ว <b class="num">'+fmt(p.ytd)+'</b> จากเป้าทั้งปี '+fmt(p.ytdTarget)+' '+u+(pre?'':' · ณ วันนี้ควรได้ '+fmt(p.expected||0))+'</div><div class="s" style="color:var(--ink);margin-top:2px">'+say+'</div></div>'}
+function heatmap(counts,color){var H=S.heat;if(!H)return '';counts=counts||{};var st=new Date(H.start+'T00:00:00'),w=H.weeks,cell=15,gap=3,o='',mx=1,names=['จ','','พ','','ศ','','อา'],mths=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],last=-1;
+ Object.keys(counts).forEach(function(k){mx=Math.max(mx,counts[k])});
+ for(var c=0;c<w;c++){for(var r=0;r<7;r++){var d=new Date(st.getTime()+(c*7+r)*864e5),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),n=counts[k]||0,x=26+c*(cell+gap),y=14+r*(cell+gap);
+  o+='<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="'+cell+'" rx="3" fill="'+(n?color:'var(--line)')+'" opacity="'+(n?(0.35+0.65*Math.min(1,n/mx)):0.7)+'"><title>'+k+': '+n+' ครั้ง</title></rect>';
+  if(r===0&&d.getMonth()!==last){last=d.getMonth();o+='<text x="'+x+'" y="9">'+mths[last]+'</text>'}}}
+ for(var i=0;i<7;i++)if(names[i])o+='<text x="0" y="'+(14+i*(cell+gap)+11)+'">'+names[i]+'</text>';
+ return '<div style="overflow-x:auto"><svg class="hm" width="'+(26+w*(cell+gap))+'" height="'+(14+7*(cell+gap))+'" role="img" aria-label="ปฏิทินความสม่ำเสมอ">'+o+'</svg></div>'}
+function streakHtml(){var H=S.heat;if(!H)return '';return '<div class="streak"><div><b>🔥 '+H.streak+' วัน</b><span>บันทึกต่อเนื่อง'+(H.streak?'':' (เริ่มใหม่วันนี้ได้เลย)')+'</span></div><div><b>🏅 '+H.best+' วัน</b><span>สถิติต่อเนื่องสูงสุด</span></div></div>'}
 /* ---------- screens ---------- */
 function goalCard(g,opts){opts=opts||{};var p=P(g.id),k=kids(g.id),info='';
  if(k.length)info='เป้าย่อย '+(p.kidsDone||0)+'/'+(p.kids||0);
@@ -121,7 +135,7 @@ function quickBtns(g){if(kids(g.id).length)return '';var p=P(g.id);
  if(g.type==='level')return '<div class="row" onclick="event.stopPropagation()"><span class="s">เมื่อคืน (ชม.)</span>'+[6,7,8].map(function(v){return '<button class="q g" onclick="quick(\''+g.id+'\','+v+')">'+v+'</button>'}).join('')+'</div>';
  if(g.type==='sum')return '<div class="row" onclick="event.stopPropagation()">'+(/บาท|฿/.test(g.unit||'')||g.target>=10000?[[1000,'1k'],[5000,'5k'],[10000,'10k']]:[[1,'1'],[5,'5'],[10,'10']]).map(function(v){return '<button class="q g" onclick="quick(\''+g.id+'\','+v[0]+')">+'+v[1]+'</button>'}).join('')+'<button class="q" onclick="goLog(\''+g.id+'\')">อื่นๆ</button></div>';
  return '<div class="row" onclick="event.stopPropagation()"><button class="q g" onclick="quick(\''+g.id+'\',1)">+1</button><button class="q" onclick="goLog(\''+g.id+'\')">ระบุจำนวน</button></div>'}
-function vToday(){var h='',ks=S.goals.filter(function(g){return g.active&&g.keystone});
+function vToday(){var h=streakHtml(),ks=S.goals.filter(function(g){return g.active&&g.keystone});
  h+='<h2>⭐ Keystone <span class="s">สำคัญสุด 3 เรื่อง</span></h2>'+(ks.length?ks.map(function(g){return goalCard(g,{quick:1})}).join(''):'<div class="card empty">ยังไม่ได้เลือก เปิดเป้าหมายแล้วกด "ตั้งเป็น Keystone"</div>');
  var todo=S.goals.filter(function(g){return g.active&&!g.keystone&&!g.parent&&(g.period==='day'||g.period==='week')&&P(g.id).pct<100});
  h+='<h2>ที่ยังต้องทำ</h2>'+(todo.length?todo.map(function(g){return goalCard(g,{quick:1})}).join(''):'<div class="card empty">ครบหมดแล้ว 🎉</div>');
@@ -176,6 +190,7 @@ function vGoal(id){var g=G(id);if(!g)return backBtn('goals','กลับ')+'<di
  if(k.length)h+='<div class="sec">เป้าย่อย ('+(p.kidsDone||0)+'/'+(p.kids||0)+')</div><div class="card" style="padding:4px 14px">'+k.map(function(x){var px=P(x.id);return '<div class="grow2"><span class="ck'+(px.done?' on':'')+'" onclick="'+(px.done||x.type!=='binary'?'':'quick(\''+x.id+'\',1)')+'">'+(px.done?'✓':'')+'</span><div class="grow" onclick="openGoal(\''+x.id+'\')"><div>'+esc(x.title)+'</div><div class="s">'+(x.due?'กำหนด '+x.due:'')+(px.daysLeft!==undefined&&!px.done?(px.daysLeft>=0?' · อีก '+px.daysLeft+' วัน':' · ⚠️ เลยกำหนด '+(-px.daysLeft)+' วัน'):'')+(x.type!=='binary'?' · '+Math.round(px.pct)+'%':'')+'</div></div><span class="s">›</span></div>'}).join('<hr style="margin:0">')+'</div>';
  if(l.length)h+='<div class="sec">ตัวชี้วัดนำ (สิ่งที่ทำได้ทุกวัน)</div>'+l.map(function(x){return goalCard(x,{quick:1})}).join('');
  if(g.note)h+='<div class="sec">โน้ต</div><div class="card">'+esc(g.note)+'</div>';
+ h+=(S.heat&&S.heat.goals&&S.heat.goals[id]?'<div class="sec">ปฏิทินความสม่ำเสมอของเป้านี้</div><div class="card">'+heatmap(S.heat.goals[id],CC[g.cat])+'</div>':'');
  h+='<div class="sec">ประวัติการบันทึก</div><div class="card" style="padding:4px 14px">'+(hist.length?hist.map(function(e,i){return '<div class="row sp hr'+(i>=5?' more" style="display:none;':'" style="')+'padding:8px 0"><div class="grow"><b class="num">'+(g.type==='binary'?'✓ ทำแล้ว':'+'+fmt(e.value)+unitTxt(g))+'</b> <span class="s">'+new Date(e.ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(e.note?' · '+esc(e.note):'')+'</span></div><button class="x" style="min-height:32px;padding:2px 10px" onclick="delLog('+Number(e.ts)+',\''+id+'\')">ลบ</button></div>'}).join(''):'<div class="empty">ยังไม่มีบันทึก</div>')+(hist.length>5?'<button class="g big" style="margin:6px 0" onclick="this.remove();[].forEach.call(document.querySelectorAll(\'.hr.more\'),function(e){e.style.display=\'flex\'})">ดูทั้งหมด ('+hist.length+')</button>':'')+'</div>';
  h+='<div class="sec">Pre-mortem: ถ้าล้มเหลว จะเป็นเพราะอะไร</div><div class="card">'+(pm.length?pm.map(function(m){return '<div class="row sp" style="padding:4px 0"><div class="grow">• '+esc(m.risk)+' <span class="s">→ '+esc(m.response)+'</span></div><button class="x" style="min-height:32px;padding:2px 10px" onclick="delPM(\''+m.id+'\',\''+id+'\')">ลบ</button></div>'}).join(''):'<div class="s">ยังไม่มี</div>')+'<input id="pr" placeholder="อะไรอาจพัง" style="margin-top:8px"><input id="pp" placeholder="แผนรับมือ" style="margin-top:6px"><button class="g big" style="margin-top:6px" onclick="addPM(\''+id+'\')">เพิ่ม pre-mortem</button></div>';
  h+='<div class="grid2" style="margin-top:14px"><button onclick="editGoal(\''+id+'\')">✏️ แก้ไข</button><button onclick="toggleKey(\''+id+'\')">'+(g.keystone?'เลิก Keystone':'⭐ ตั้ง Keystone')+'</button><button onclick="editGoal(\'\',{parent:\''+id+'\',cat:\''+g.cat+'\',type:\'binary\',period:\'once\',target:1,due:\''+(g.due||'')+'\'})">+ เป้าย่อย</button><button class="x" onclick="delGoal(\''+id+'\')">ลบเป้านี้</button></div>';
@@ -192,6 +207,7 @@ function vLog(){var gs=S.goals.filter(function(g){return g.active&&!kids(g.id).l
 function vCharts(){var c=S.charts,pre=dayOfYear()===0;
  var h='<h2>สรุปผลแต่ละหมวด <span class="s">แตะเพื่อดูรายละเอียด</span></h2><div class="card"><div class="grid2">'+Object.keys(S.cats).map(function(k){return '<div class="row" style="flex-direction:column;gap:4px;cursor:pointer" onclick="nav(\'cat/'+k+'\')">'+ring(catPct(k),84,CC[k],S.cats[k])+'<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+CI[k]+' '+S.cats[k]+'</span></div>'}).join('')+'</div></div>';
  var wl=c.weeks.map(function(w){return w.slice(8)+'/'+w.slice(5,7)}),any=c.total.some(function(v){return v});
+ h+=(S.heat?'<h2>ความสม่ำเสมอ <span class="s">สีเข้ม = บันทึกหลายครั้งในวันนั้น</span></h2><div class="card">'+heatmap(S.heat.all,'var(--acc)')+'<div class="s" style="margin-top:6px">ลงบันทึกแล้ว '+S.heat.activeDays+' วันตั้งแต่เริ่มใช้</div></div>':'');
  h+='<h2>ที่ผ่านมา: ลงบันทึกกี่ครั้งต่อสัปดาห์ <span class="s">12 สัปดาห์ล่าสุด</span></h2><div class="card">'+(any?stack(c,wl)+'<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">'+Object.keys(S.cats).map(function(k){return '<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+S.cats[k]+'</span>'}).join('')+'</div>':'<div class="empty">ยังไม่มีบันทึก เริ่มบันทึกแล้วกราฟจะขึ้นที่นี่</div>')+'</div>';
  h+='<h2>ทำได้ตามแผนไหม <span class="s">เทียบกับจุดที่ควรอยู่ ณ วันนี้</span></h2>';
  if(pre)h+='<div class="card">⏳ ปี '+S.year+' เริ่ม 1 ม.ค. (อีก '+daysToYear()+' วัน) จึงยังไม่มีการเทียบแผน หลังเริ่มปี หน้านี้จะบอกว่าแต่ละเป้า <b>นำ</b> หรือ <b>ตามหลัง</b> อยู่เท่าไร</div>';
@@ -279,5 +295,7 @@ function openDecision(){var d=new Date();d.setMonth(d.getMonth()+3);var f=functi
  sheet('<div class="t" style="font-size:17px">บันทึกการตัดสินใจ</div><label>เรื่อง</label><input id="d_title">'+f('optA','ตัวเลือก A (ราคา / เวลา / ผลตอบแทน / กรณีแย่สุด)')+f('optB','ตัวเลือก B')+f('optC','ตัวเลือก C')+'<label>ที่เลือก</label><input id="d_choice">'+f('why','เหตุผล')+'<label>ทบทวนผลวันที่</label><input id="d_rd" type="date" value="'+d.toISOString().slice(0,10)+'"><div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveDecision()">บันทึก</button></div>')}
 function saveDecision(){var o={review_date:$('d_rd').value};['title','optA','optB','optC','choice','why'].forEach(function(k){o[k]=$('d_'+k).value});if(!o.title||!o.choice){toast('ใส่เรื่องและที่เลือกก่อน');return}run('apiSaveDecision',o).then(function(s){upd(s);closeSheet();toast('บันทึกแล้ว ✓')},err)}
 function setOutcome(ts){var t=prompt('ผลที่เกิดขึ้นจริง / สิ่งที่เรียนรู้?');if(t)run('apiSetDecisionOutcome',ts,t).then(function(s){upd(s);toast('บันทึกผลแล้ว')},err)}
+(function(){try{var m={name:'เป้าหมาย 2027',short_name:'เป้าหมาย',display:'standalone',background_color:'#0f172a',theme_color:'#0f172a',start_url:location.href,icons:[{src:new URL('icon.png',location.href).href,sizes:'192x192',type:'image/png'}]};
+ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l)}catch(e){}})();
 load();
 </script></body></html>

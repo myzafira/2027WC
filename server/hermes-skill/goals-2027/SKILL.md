@@ -20,6 +20,7 @@ Invoke-RestMethod http://127.0.0.1:8765/api/context -Headers $H            # ร
 Invoke-RestMethod http://127.0.0.1:8765/api/status  -Headers $H            # สรุปเป็นข้อความ
 Invoke-RestMethod http://127.0.0.1:8765/api/snapshot -Headers $H           # JSON ทั้งหมด (charts, reviews ...)
 Invoke-RestMethod http://127.0.0.1:8765/api/weekly -Headers $H             # ข้อมูลสรุป 7 วันล่าสุด สำหรับโค้ช
+Invoke-RestMethod "http://127.0.0.1:8765/api/plan?goal=h3&start=2027-01-04&long=16" -Headers $H   # แผนซ้อมวิ่ง JSON (goal=h3 Tokyo, h6 Great Wall; start=วันเริ่ม; long=ระยะ long run ปัจจุบัน; peak=ระยะสูงสุด)
 Invoke-RestMethod http://127.0.0.1:8765/api/command -Method Post -Headers $H -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{text='/status'} | ConvertTo-Json)))
 Invoke-RestMethod http://127.0.0.1:8765/api/log -Method Post -Headers $H -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{goal_id='l1';value=1;note='อ่านจบ'} | ConvertTo-Json)))
 ```
@@ -49,6 +50,15 @@ Invoke-RestMethod http://127.0.0.1:8765/api/log -Method Post -Headers $H -Conten
    - ถ้ามีเป้าที่ไม่มีบันทึกเลย ให้ถามสั้น ๆ ว่าเกิดอะไรขึ้น
 3. ปิดท้ายด้วยร่างทบทวนในรูป `/review ชนะ | พลาด | บทเรียน | ปัญหา | 3 ก้าวถัดไป` ให้เจ้าของแก้ แล้วพิมพ์กลับมาเพื่อบันทึก (อย่าบันทึกเอง)
 4. ถ้าก่อน 1 ม.ค. 2027 (สถานะ pre) ให้ชวนเตรียมตัวแทนการตัดสิน เช่น เตรียมแผนซ้อม Tokyo
+
+## แผนซ้อมมาราธอนลง Google Calendar (เมื่อเจ้าของพิมพ์ เช่น "ทำแผนซ้อม Tokyo")
+1. ถามก่อน 3 อย่าง (ถ้ายังไม่รู้): วันเริ่มซ้อม, long run ที่วิ่งได้สบายตอนนี้ (กม.), มีอาการบาดเจ็บหรือไม่ ถ้าซ้อมต่อจากแข่งฟูลครั้งก่อน ให้เว้นพักฟื้นอย่างน้อย 2 สัปดาห์
+2. เรียก `/api/plan?goal=<h3|h6|...>&start=YYYY-MM-DD&long=<กม.>` แล้วสรุปให้ดูก่อนเป็นตารางสั้น ๆ (สัปดาห์ละ 1 บรรทัด: เฟส + ระยะ long run) พร้อมบอกว่านี่เป็นแผนแม่แบบทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ ถ้าเจ็บให้พักและปรึกษาผู้เชี่ยวชาญ
+3. **ขออนุมัติก่อนเขียนปฏิทิน** เมื่อเจ้าของตอบตกลง ใช้สกิล google-workspace สร้างกิจกรรมลงปฏิทินหลักของเจ้าของ: ชื่อขึ้นต้น "🏃 " ตามด้วย title และ detail, เวลา 06:00–07:00 (Long Run 05:30–08:00), วันแข่งเป็นกิจกรรมทั้งวัน ใส่ `[goals2027]` ไว้ท้ายคำอธิบายทุกอัน เพื่อให้ลบหรือแก้ภายหลังได้ง่าย
+4. ห้ามลบหรือแก้กิจกรรมที่ไม่มี `[goals2027]` ถ้าเจ้าของขอแก้แผน ให้ลบเฉพาะกิจกรรมที่มี `[goals2027]` ของเป้านั้นแล้วสร้างใหม่ (ถามยืนยันก่อน)
+
+## ข้อมูลอัตโนมัติจากนาฬิกา/แอป
+ทุกแหล่งส่งผลเข้าได้ด้วย `POST /api/log` (body `{"goal_id":"h1","value":1,"note":"วิ่ง 8 กม. จาก Strava"}`) ถ้าเจ้าของเชื่อมแหล่งข้อมูลไว้ ให้ใช้ note บอกที่มา และเช็กไม่ให้ซ้ำกับที่บันทึกด้วยมือแล้ววันเดียวกัน (ดู `/api/snapshot` ช่อง `history`)
 
 ## ถ้า goalsd ไม่ตอบ
 รัน `Start-ScheduledTask -TaskName goalsd-2027` แล้วลองใหม่ ถ้ายังไม่ได้ ดู `D:\claude code projects\2027wc\data\goalsd.log`

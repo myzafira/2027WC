@@ -81,4 +81,13 @@ class T(unittest.TestCase):
         d = g.weekly_digest(self.db); self.assertEqual(d["total_logs"], 1); self.assertIn("วิ่งสวน", " ".join(d["notes"]))
         self.assertTrue(any(x.startswith("⭐h1") for x in d["goals"])); self.assertIn("เขียนไดอารี่ทุกวัน", d["no_logs_this_week"])
         self.assertIn("บันทึกรวม 1 ครั้ง", g.weekly_text(self.db))
+    def test_heat_streak_plan_icon(self):
+        at(2027, 3, 10)
+        for d in (8, 9, 10): at(2027, 3, d); g.add_log(self.db, "l2", 1)
+        at(2027, 3, 10); h = g.snapshot(self.db)["heat"]
+        self.assertEqual(h["streak"], 3); self.assertEqual(h["best"], 3); self.assertEqual(h["all"]["2027-03-09"], 1); self.assertEqual(h["goals"]["l2"]["2027-03-08"], 1)
+        p = g.plan_for(self.db, "h6"); ev = p["events"]
+        self.assertEqual(ev[-1]["title"], "🏁 วันแข่ง"); self.assertEqual(ev[-1]["date"], "2027-05-01")
+        lr = [int(e["detail"].split()[0]) for e in ev if e["title"] == "Long Run"]; self.assertLessEqual(max(lr), 32); self.assertTrue(all(e["date"] >= "2027-03-10" for e in ev))
+        self.assertTrue(g.icon_png().startswith(b"\x89PNG"))
 if __name__ == "__main__": unittest.main(verbosity=2)
