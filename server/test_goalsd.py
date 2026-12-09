@@ -105,6 +105,11 @@ class GarminPlan(unittest.TestCase):
         self.assertEqual(by["h2"][0]["value"], 7.4); self.assertIn("5:40/กม.", by["h6l"][0]["note"])
         self.assertIn("act:3", marks)
         again, _ = gs.plan(acts, {"2027-03-10": 7.4}, {}, set(marks)); self.assertEqual(again, [])
+    def test_sleep_hours_tolerant(self):
+        import garmin_sync as gs
+        self.assertEqual(gs.sleep_hours(None), 0); self.assertEqual(gs.sleep_hours({"dailySleepDTO": {"sleepTimeSeconds": None}}), 0)
+        self.assertAlmostEqual(gs.sleep_hours({"dailySleepDTO": {"sleepTimeSeconds": 26640}}), 7.4)
+        self.assertAlmostEqual(gs.sleep_hours({"dailySleepDTO": {"deepSleepSeconds": 3600, "lightSleepSeconds": 14400, "remSleepSeconds": 3600}}), 6.0)
     def test_log_ts_param(self):
         db = g.DB(os.path.join(tempfile.mkdtemp(), "t.db")); g.seed_if_empty(db)
         g.add_log(db, "l1", 1, "x", "garmin", "2027-03-08 06:30"); e = db.q("SELECT ts FROM log")[0]["ts"]

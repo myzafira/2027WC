@@ -64,13 +64,19 @@ def client(login_with_password=False):
     else: g = Garmin()
     os.makedirs(STORE, exist_ok=True); g.login(STORE); return g
 
+def sleep_hours(data):
+    """Hours slept from Garmin's sleep payload; tolerant of missing/None fields."""
+    dto = (data or {}).get("dailySleepDTO") or {}
+    sec = dto.get("sleepTimeSeconds") or sum((dto.get(k) or 0) for k in ("deepSleepSeconds", "lightSleepSeconds", "remSleepSeconds"))
+    return (sec or 0) / 3600.0
+
 def fetch(g, days):
     end = date.today(); start = end - timedelta(days=days)
     acts = g.get_activities_by_date(start.isoformat(), end.isoformat()) or []
     sleep = {}; err = None
     for i in range(days + 1):
         d = (end - timedelta(days=i)).isoformat()
-        try: sleep[d] = ((g.get_sleep_data(d) or {}).get("dailySleepDTO") or {}).get("sleepTimeSeconds", 0) / 3600.0
+        try: sleep[d] = sleep_hours(g.get_sleep_data(d))
         except Exception as e: err = err or "%s: %s" % (type(e).__name__, e)
     print("กิจกรรมที่พบ %d รายการ | ข้อมูลนอนที่พบ %d จาก %d วัน%s" % (len(acts), sum(1 for v in sleep.values() if v), days + 1, (" | error: " + err) if err else ""))
     return acts, sleep
