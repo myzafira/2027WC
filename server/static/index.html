@@ -44,6 +44,24 @@ label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
 .empty{color:var(--mut);text-align:center;padding:18px 8px}
 hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .num{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;border-top:5px solid var(--cc);cursor:pointer}
+.tile .ic{font-size:26px;line-height:1}.tile .nm{font-weight:700;font-size:16px;margin-top:6px}
+.tile .pc{font-size:28px;font-weight:800;color:var(--cc);font-variant-numeric:tabular-nums}
+.cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cnt span{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--bg)}
+.back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--acc);font-weight:600;padding:10px 0 4px;min-height:0}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:8px 0;border-left:6px solid var(--cc)}
+.hero h3{font-size:20px;margin:4px 0 2px;line-height:1.3}
+.verdict{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--mut)}
+.sec{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.02em;margin:18px 0 6px}
+.grow2{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer}
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
+.ck.on{background:var(--good);border-color:var(--good);color:#fff}
+.search{margin:6px 0 4px}
+.hr+.hr{border-top:1px solid var(--line)}
 </style></head><body>
 <header><div class="wrap"><div class="grow"><h1>เป้าหมาย 2027<small id="sub"></small></h1></div><div id="hring"></div></div></header>
 <div class="wrap" id="main"><div class="empty">กำลังโหลด…</div></div>
@@ -51,9 +69,10 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 <div class="sheet" id="sheet"><div class="in"><div class="grab"></div><div id="sheetBody"></div></div></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB" hidden></button></div>
 <script>
-var KEY=new URLSearchParams(location.search).get('k')||'',S=null,tab='today',cat='all',logGoal=null,chartGoal=null;
+var KEY=new URLSearchParams(location.search).get('k')||'',S=null,tab='today',cat='all',logGoal=null,chartGoal=null,route=[],q='';
+var CI={health:'🏃',life:'⏳',money:'💰',work:'💼'};
 var CC={health:'var(--c-health)',life:'var(--c-life)',money:'var(--c-money)',work:'var(--c-work)'};
-var ST={done:['สำเร็จ','good'],ahead:['นำ','good'],ontrack:['ตามแผน','mid'],soon:['ใกล้กำหนด','warn'],behind:['ตามหลัง','bad'],none:['','']};
+var ST={pre:['เริ่ม 1 ม.ค.',''],done:['สำเร็จ','good'],ahead:['นำ','good'],ontrack:['ตามแผน','mid'],soon:['ใกล้กำหนด','warn'],behind:['ตามหลัง','bad'],none:['','']};
 var PER={day:'วัน',week:'สัปดาห์',month:'เดือน',quarter:'ไตรมาส',year:'ปี',once:''};
 var TABS=[['today','วันนี้','<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>'],
  ['goals','เป้าหมาย','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
@@ -93,13 +112,13 @@ function goalCard(g,opts){opts=opts||{};var p=P(g.id),k=kids(g.id),info='';
  if(k.length)info='เป้าย่อย '+(p.kidsDone||0)+'/'+(p.kids||0);
  else if(g.type==='binary')info=p.done?'สำเร็จแล้ว':'ยังไม่สำเร็จ';
  else info='รอบนี้ '+fmt(p.cur)+'/'+fmt(g.target)+' '+esc(g.unit)+(PER[g.period]?' ต่อ'+PER[g.period]:'');
- if(g.due&&!p.done)info+=' · กำหนด '+g.due+(p.daysLeft!==undefined?' (อีก '+p.daysLeft+' วัน)':'');
+ if(g.due&&!p.done)info+=' · กำหนด '+g.due+(p.daysLeft!==undefined?(p.daysLeft>=0?' (อีก '+p.daysLeft+' วัน)':' (เลยกำหนด '+(-p.daysLeft)+' วัน)'):'');
  var done=p.periodDone||p.done,pill=done?['ครบแล้ว','good']:ST[p.status];
  return '<div class="card" style="padding:12px 14px" onclick="openGoal(\''+g.id+'\')"><div class="row"><span class="dot" style="background:'+CC[g.cat]+'"></span><div class="grow"><div class="t">'+(g.keystone?'⭐ ':'')+esc(g.title)+'</div><div class="s">'+info+'</div></div>'+(pill[0]?'<span class="pill '+pill[1]+'">'+pill[0]+'</span>':'')+'</div><div class="bar st-'+(done?'ahead':p.status)+'"><i style="width:'+Math.min(100,p.pct)+'%"></i></div>'+(opts.quick?quickBtns(g):'')+'</div>'}
 function quickBtns(g){if(kids(g.id).length)return '';var p=P(g.id);
  if(g.type==='binary')return p.done?'':'<div class="row" onclick="event.stopPropagation()"><button class="g grow" onclick="quick(\''+g.id+'\',1)">✓ ทำเสร็จแล้ว</button></div>';
  if(g.type==='level')return '<div class="row" onclick="event.stopPropagation()"><span class="s">เมื่อคืน (ชม.)</span>'+[6,7,8].map(function(v){return '<button class="q g" onclick="quick(\''+g.id+'\','+v+')">'+v+'</button>'}).join('')+'</div>';
- if(g.type==='sum')return '<div class="row" onclick="event.stopPropagation()">'+[[1000,'1k'],[5000,'5k'],[10000,'10k']].map(function(v){return '<button class="q g" onclick="quick(\''+g.id+'\','+v[0]+')">+'+v[1]+'</button>'}).join('')+'<button class="q" onclick="goLog(\''+g.id+'\')">อื่นๆ</button></div>';
+ if(g.type==='sum')return '<div class="row" onclick="event.stopPropagation()">'+(/บาท|฿/.test(g.unit||'')||g.target>=10000?[[1000,'1k'],[5000,'5k'],[10000,'10k']]:[[1,'1'],[5,'5'],[10,'10']]).map(function(v){return '<button class="q g" onclick="quick(\''+g.id+'\','+v[0]+')">+'+v[1]+'</button>'}).join('')+'<button class="q" onclick="goLog(\''+g.id+'\')">อื่นๆ</button></div>';
  return '<div class="row" onclick="event.stopPropagation()"><button class="q g" onclick="quick(\''+g.id+'\',1)">+1</button><button class="q" onclick="goLog(\''+g.id+'\')">ระบุจำนวน</button></div>'}
 function vToday(){var h='',ks=S.goals.filter(function(g){return g.active&&g.keystone});
  h+='<h2>⭐ Keystone <span class="s">สำคัญสุด 3 เรื่อง</span></h2>'+(ks.length?ks.map(function(g){return goalCard(g,{quick:1})}).join(''):'<div class="card empty">ยังไม่ได้เลือก เปิดเป้าหมายแล้วกด "ตั้งเป็น Keystone"</div>');
@@ -108,13 +127,62 @@ function vToday(){var h='',ks=S.goals.filter(function(g){return g.active&&g.keys
  var soon=S.goals.filter(function(g){var p=P(g.id);return g.active&&g.due&&!p.done&&p.daysLeft!==undefined&&p.daysLeft>=0&&p.daysLeft<=90}).sort(function(a,b){return P(a.id).daysLeft-P(b.id).daysLeft});
  if(soon.length)h+='<h2>กำหนดใกล้ถึง</h2><div class="card">'+soon.map(function(g){var p=P(g.id);return '<div class="row sp" style="padding:6px 0" onclick="openGoal(\''+g.id+'\')"><span>'+esc(g.title)+'</span><span class="pill '+(p.daysLeft<=30?'warn':'')+'">อีก '+p.daysLeft+' วัน</span></div>'}).join('<hr>')+'</div>';
  return h}
-function vGoals(){var h='<div class="chips"><button class="chip '+(cat==='all'?'on':'')+'" onclick="setCat(\'all\')">ทั้งหมด</button>'+Object.keys(S.cats).map(function(c){return '<button class="chip '+(cat===c?'on':'')+'" onclick="setCat(\''+c+'\')"><span class="dot" style="background:'+(cat===c?'#fff':CC[c])+'"></span>'+S.cats[c]+' '+catPct(c)+'%</button>'}).join('')+'</div>';
- var a=tops().filter(function(g){return cat==='all'||g.cat===cat});
- h+=a.length?a.map(function(g){return goalCard(g)}).join(''):'<div class="card empty">ยังไม่มีเป้าหมาย</div>';
- return h+'<button class="p big" onclick="editGoal()">+ เพิ่มเป้าหมาย</button>'}
+function catStats(c){var a=tops().filter(function(g){return g.cat===c}),o={n:a.length,good:0,mid:0,bad:0,done:0,pre:0};
+ a.forEach(function(g){var s=P(g.id).status;if(s==='done')o.done++;else if(s==='ahead')o.good++;else if(s==='ontrack'||s==='soon')o.mid++;else if(s==='behind')o.bad++;else o.pre++});return o}
+function cntHtml(o){var a=[];if(o.done)a.push('<span style="color:var(--good)">✅ สำเร็จ '+o.done+'</span>');if(o.good)a.push('<span style="color:var(--good)">นำ '+o.good+'</span>');if(o.mid)a.push('<span style="color:var(--mid)">ตามแผน '+o.mid+'</span>');if(o.bad)a.push('<span style="color:var(--bad)">ตามหลัง '+o.bad+'</span>');if(o.pre)a.push('<span>รอเริ่ม '+o.pre+'</span>');return '<div class="cnt">'+a.join('')+'</div>'}
+function vGoals(){var h='<h2>เลือกหมวด <span class="s">แตะเพื่อดูเป้าในหมวด</span></h2><div class="tiles">'+Object.keys(S.cats).map(function(c){var o=catStats(c);
+  return '<div class="tile" style="--cc:'+CC[c]+'" onclick="nav(\'cat/'+c+'\')"><div class="row sp"><span class="ic">'+CI[c]+'</span><span class="pc">'+catPct(c)+'%</span></div><div class="nm">'+S.cats[c]+'</div><div class="s">'+o.n+' เป้าหมาย</div><div class="bar"><i style="width:'+catPct(c)+'%;background:'+CC[c]+'"></i></div>'+cntHtml(o)+'</div>'}).join('')+'</div>';
+ h+='<input class="search" id="q" placeholder="🔍 ค้นหาเป้าหมาย เช่น วิ่ง, หุ้น, อ่าน" value="'+esc(q)+'" oninput="q=this.value;srch()"><div id="qr"></div>';
+ return h+'<button class="p big" style="margin-top:10px" onclick="editGoal()">+ เพิ่มเป้าหมาย</button>'}
+function srch(){var t=q.trim().toLowerCase(),el=$('qr');if(!el)return;if(!t){el.innerHTML='';return}
+ var a=S.goals.filter(function(g){return g.active&&(g.title+' '+(g.note||'')).toLowerCase().indexOf(t)>=0});
+ el.innerHTML=a.length?a.map(function(g){return goalCard(g)}).join(''):'<div class="card empty">ไม่พบ</div>'}
+function vCat(c){var o=catStats(c),a=tops().filter(function(g){return g.cat===c});
+ var grp=[['ต้องเร่ง',function(s){return s==='behind'}],['ใกล้กำหนด',function(s){return s==='soon'}],['ตามแผน / นำ',function(s){return s==='ontrack'||s==='ahead'}],['รอเริ่ม',function(s){return s==='pre'||s==='none'}],['สำเร็จแล้ว',function(s){return s==='done'}]];
+ var h=backBtn('goals','ทุกหมวด')+'<div class="hero" style="--cc:'+CC[c]+'"><div class="row"><div class="grow"><div class="s">หมวด</div><h3>'+CI[c]+' '+S.cats[c]+'</h3><div class="s">'+o.n+' เป้าหมาย</div>'+cntHtml(o)+'</div>'+ring(catPct(c),86,CC[c],S.cats[c])+'</div></div>';
+ grp.forEach(function(x){var b=a.filter(function(g){return x[1](P(g.id).status)});if(b.length)h+='<div class="sec">'+x[0]+' ('+b.length+')</div>'+b.map(function(g){return goalCard(g,{quick:1})}).join('')});
+ return h+'<button class="g big" style="margin-top:10px" onclick="editGoal(\'\',{cat:\''+c+'\'})">+ เพิ่มเป้าในหมวดนี้</button>'}
+function backBtn(to,label){return '<button class="back" onclick="nav(\''+to+'\')">‹ '+label+'</button>'}
+function unitTxt(g){return g.unit?' '+esc(g.unit):''}
+function verdict(g,p,k){
+ if(p.status==='done')return '🎉 <b>สำเร็จแล้ว</b>';
+ if(k.length)return 'ทำเสร็จ <b>'+(p.kidsDone||0)+' จาก '+(p.kids||0)+'</b> เป้าย่อย'+(p.daysLeft!==undefined?' · เหลือ <b>'+p.daysLeft+' วัน</b> ถึงกำหนด':'');
+ if(p.status==='pre')return '⏳ ปี '+S.year+' ยังไม่เริ่ม นับผลตั้งแต่ 1 ม.ค. '+S.year+(g.period&&PER[g.period]?' · เป้า <b>'+fmt(g.target)+unitTxt(g)+' ต่อ'+PER[g.period]+'</b>':'');
+ if(g.type==='binary')return p.daysLeft!==undefined?(p.daysLeft>=0?'เหลือ <b>'+p.daysLeft+' วัน</b> ถึงกำหนด ยังไม่ได้ทำ':'⚠️ <b>เลยกำหนดแล้ว '+(-p.daysLeft)+' วัน</b>'):'ยังไม่ได้ทำ';
+ if(g.type==='level')return 'ค่าล่าสุด <b>'+fmt(p.cur)+unitTxt(g)+'</b> (เป้า '+fmt(g.target)+') · ปีนี้ถึงเป้าแล้ว <b>'+fmt(p.ytd)+' วัน</b>';
+ if(p.ytdTarget){var gap=(p.expected||0)-p.ytd;
+  return (gap>0?'ต้องทำเพิ่มอีก <b>'+fmt(gap)+unitTxt(g)+'</b> ให้ทันแผน':'นำแผนอยู่ <b>'+fmt(-gap)+unitTxt(g)+'</b> 👍')+'<br><span class="s">'+PER[g.period]+'นี้ทำได้ '+fmt(p.cur)+' จาก '+fmt(g.target)+unitTxt(g)+(p.periodDone?' ✓ ครบแล้ว':' · ขาดอีก '+fmt(Math.max(0,g.target-p.cur)))+'</span>'}
+ return ''}
+function stats(g,p,k){var o=[];
+ if(!k.length&&g.type!=='binary'){o.push([fmt(p.cur)+'<small style="font-size:13px;font-weight:400">/'+fmt(g.target)+'</small>',(g.type==='level'?'ล่าสุด':PER[g.period]?PER[g.period]+'นี้':'รอบนี้')]);
+  if(p.ytdTarget&&g.period!=='year'&&g.period!=='once')o.push([fmt(p.ytd)+'<small style="font-size:13px;font-weight:400">/'+fmt(p.ytdTarget)+'</small>',g.type==='level'?'วันที่ถึงเป้า (ปีนี้)':'สะสมทั้งปี']);
+  if(p.expected!==undefined)o.push([fmt(p.expected),'ควรได้ ณ วันนี้'])}
+ if(k.length)o.push([(p.kidsDone||0)+'/'+(p.kids||0),'เป้าย่อยที่เสร็จ']);
+ if(g.due)o.push([p.daysLeft!==undefined?(p.daysLeft>=0?p.daysLeft+' วัน':'เลย '+(-p.daysLeft)+' วัน'):g.due,'ถึงกำหนด '+g.due]);
+ var h=S.history&&S.history[g.id];if(h&&h.length)o.push([new Date(h[0].ts).toLocaleDateString('th-TH',{day:'numeric',month:'short'}),'บันทึกล่าสุด']);
+ return o.length?'<div class="stats">'+o.slice(0,4).map(function(x){return '<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('')+'</div>':''}
+function vGoal(id){var g=G(id);if(!g)return backBtn('goals','กลับ')+'<div class="card empty">ไม่พบเป้าหมายนี้</div>';
+ var p=P(id),k=kids(id),l=leads(id),c=S.charts,pm=(S.premortems||[]).filter(function(m){return m.goal_id===id}),par=g.parent?G(g.parent):null;
+ var hist=(S.history&&S.history[id])||S.recent.filter(function(e){return e.goal_id===id});
+ var done=p.periodDone||p.done,pill=done?['ครบแล้ว','good']:ST[p.status]||['',''];
+ var h=par?backBtn('goal/'+par.id,esc(par.title)):backBtn('cat/'+g.cat,S.cats[g.cat]);
+ h+='<div class="hero" style="--cc:'+CC[g.cat]+'"><div class="row"><div class="grow"><div class="s">'+CI[g.cat]+' '+S.cats[g.cat]+(g.keystone?' · ⭐ Keystone':'')+'</div><h3>'+esc(g.title)+'</h3>'+(pill[0]?'<span class="pill '+pill[1]+'">'+pill[0]+'</span>':'')+'</div>'+ring(p.pct,96,stColor(p.status),g.title)+'</div>'
+  +'<div class="verdict">'+verdict(g,p,k)+'</div></div>';
+ h+=stats(g,p,k);
+ if(!k.length&&!(g.type==='binary'&&p.done))h+='<div class="sec">บันทึกผล</div><div class="card">'+(quickBtns(g)||'')+'<div class="row" style="margin-top:8px"><input id="gv" type="number" inputmode="decimal" step="any" placeholder="จำนวน'+unitTxt(g)+'" style="flex:1"><button class="p" onclick="logHere(\''+id+'\')">บันทึก</button></div></div>';
+ if(p.ytdTarget&&p.status!=='pre')h+='<div class="sec">ความเร็วเทียบแผนทั้งปี</div><div class="card">'+paceRow(g,1)+'</div>';
+ if(g.type!=='binary'&&!k.length&&c.series[id]&&c.series[id].some(function(v){return v}))h+='<div class="sec">12 สัปดาห์ล่าสุด</div><div class="card">'+bars(c.series[id],c.weeks.map(function(w){return w.slice(8)}),CC[g.cat],100)+'</div>';
+ if(k.length)h+='<div class="sec">เป้าย่อย ('+(p.kidsDone||0)+'/'+(p.kids||0)+')</div><div class="card" style="padding:4px 14px">'+k.map(function(x){var px=P(x.id);return '<div class="grow2"><span class="ck'+(px.done?' on':'')+'" onclick="'+(px.done||x.type!=='binary'?'':'quick(\''+x.id+'\',1)')+'">'+(px.done?'✓':'')+'</span><div class="grow" onclick="openGoal(\''+x.id+'\')"><div>'+esc(x.title)+'</div><div class="s">'+(x.due?'กำหนด '+x.due:'')+(px.daysLeft!==undefined&&!px.done?(px.daysLeft>=0?' · อีก '+px.daysLeft+' วัน':' · ⚠️ เลยกำหนด '+(-px.daysLeft)+' วัน'):'')+(x.type!=='binary'?' · '+Math.round(px.pct)+'%':'')+'</div></div><span class="s">›</span></div>'}).join('<hr style="margin:0">')+'</div>';
+ if(l.length)h+='<div class="sec">ตัวชี้วัดนำ (สิ่งที่ทำได้ทุกวัน)</div>'+l.map(function(x){return goalCard(x,{quick:1})}).join('');
+ if(g.note)h+='<div class="sec">โน้ต</div><div class="card">'+esc(g.note)+'</div>';
+ h+='<div class="sec">ประวัติการบันทึก</div><div class="card" style="padding:4px 14px">'+(hist.length?hist.map(function(e,i){return '<div class="row sp hr'+(i>=5?' more" style="display:none;':'" style="')+'padding:8px 0"><div class="grow"><b class="num">'+(g.type==='binary'?'✓ ทำแล้ว':'+'+fmt(e.value)+unitTxt(g))+'</b> <span class="s">'+new Date(e.ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(e.note?' · '+esc(e.note):'')+'</span></div><button class="x" style="min-height:32px;padding:2px 10px" onclick="delLog('+Number(e.ts)+',\''+id+'\')">ลบ</button></div>'}).join(''):'<div class="empty">ยังไม่มีบันทึก</div>')+(hist.length>5?'<button class="g big" style="margin:6px 0" onclick="this.remove();[].forEach.call(document.querySelectorAll(\'.hr.more\'),function(e){e.style.display=\'flex\'})">ดูทั้งหมด ('+hist.length+')</button>':'')+'</div>';
+ h+='<div class="sec">Pre-mortem: ถ้าล้มเหลว จะเป็นเพราะอะไร</div><div class="card">'+(pm.length?pm.map(function(m){return '<div class="row sp" style="padding:4px 0"><div class="grow">• '+esc(m.risk)+' <span class="s">→ '+esc(m.response)+'</span></div><button class="x" style="min-height:32px;padding:2px 10px" onclick="delPM(\''+m.id+'\',\''+id+'\')">ลบ</button></div>'}).join(''):'<div class="s">ยังไม่มี</div>')+'<input id="pr" placeholder="อะไรอาจพัง" style="margin-top:8px"><input id="pp" placeholder="แผนรับมือ" style="margin-top:6px"><button class="g big" style="margin-top:6px" onclick="addPM(\''+id+'\')">เพิ่ม pre-mortem</button></div>';
+ h+='<div class="grid2" style="margin-top:14px"><button onclick="editGoal(\''+id+'\')">✏️ แก้ไข</button><button onclick="toggleKey(\''+id+'\')">'+(g.keystone?'เลิก Keystone':'⭐ ตั้ง Keystone')+'</button><button onclick="editGoal(\'\',{parent:\''+id+'\',cat:\''+g.cat+'\',type:\'binary\',period:\'once\',target:1,due:\''+(g.due||'')+'\'})">+ เป้าย่อย</button><button class="x" onclick="delGoal(\''+id+'\')">ลบเป้านี้</button></div>';
+ return h}
+function logHere(id){var v=$('gv').value;if(v===''){toast('ใส่ตัวเลขก่อน');return}run('apiLog',id,v,'').then(function(s){upd(s);toast('บันทึกแล้ว ✓')},err)}
 function vLog(){var gs=S.goals.filter(function(g){return g.active&&!kids(g.id).length}),g=logGoal?G(logGoal):null,h='<h2>บันทึกผล</h2>';
  h+='<label>เลือกเป้าหมาย</label><select id="lg" onchange="logGoal=this.value;render()"><option value="">— เลือก —</option>'+Object.keys(S.cats).map(function(c){return '<optgroup label="'+S.cats[c]+'">'+gs.filter(function(x){return x.cat===c}).map(function(x){return '<option value="'+x.id+'"'+(x.id===logGoal?' selected':'')+'>'+esc(x.title)+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>';
- if(g){var pr=g.type==='sum'?[1000,5000,10000,50000]:g.type==='level'?[6,7,7.5,8]:g.type==='binary'?[]:[1,2,3,5];
+ if(g){var pr=g.type==='sum'&&(/บาท/.test(g.unit||'')||g.target>=10000)?[1000,5000,10000,50000]:g.type==='sum'?[1,5,10,21]:g.type==='level'?[6,7,7.5,8]:g.type==='binary'?[]:[1,2,3,5];
   if(g.type==='binary')h+='<button class="p big" style="margin-top:14px" onclick="quick(\''+g.id+'\',1)">✓ ทำเสร็จแล้ว</button>';
   else h+='<label>ค่าที่บันทึก ('+esc(g.unit||'ครั้ง')+')</label><input id="lv" type="number" inputmode="decimal" step="any" value="'+pr[0]+'"><div class="chips" style="margin-top:8px">'+pr.map(function(v){return '<button class="chip" onclick="$(\'lv\').value='+v+'">'+fmt(v)+'</button>'}).join('')+'</div><label>โน้ต (ไม่บังคับ)</label><input id="ln" placeholder="เช่น วิ่ง 5 กม."><button class="p big" style="margin-top:14px" onclick="saveLog()">บันทึก</button>';
   var p=P(g.id);h+='<div class="card s" style="margin-top:14px">ตอนนี้: '+Math.round(p.pct)+'%'+(p.ytdTarget?' · สะสมปีนี้ '+fmt(p.ytd)+'/'+fmt(p.ytdTarget):'')+'</div>'}
@@ -159,13 +227,21 @@ function vMore(){var h=alertsHtml()+'<h2>ทบทวนประจำสัป
  h+=S.decisions.length?S.decisions.map(function(d){return '<div class="card"><div class="t">'+esc(d.title)+'</div><div>เลือก: <b>'+esc(d.choice)+'</b> <span class="s">'+esc(d.why)+'</span></div><div class="s">A: '+esc(d.optA)+'<br>B: '+esc(d.optB)+'<br>C: '+esc(d.optC)+'</div><div class="row sp" style="margin-top:8px"><span class="s">ทบทวน '+esc(String(d.review_date).slice(0,10))+'</span>'+(d.outcome?'<span class="s">ผล: '+esc(d.outcome)+'</span>':'<button class="g" onclick="setOutcome('+Number(d.ts)+')">บันทึกผล</button>')+'</div></div>'}).join(''):'<div class="card empty">ใช้เมื่อตัดสินใจเรื่องใหญ่ (เงิน เวลา งาน)</div>';
  return h}
 function render(){if(!S)return;
- $('sub').textContent='วันที่ '+dayOfYear()+' / 365';$('hring').innerHTML=ring(overall(),46,'var(--acc)','ภาพรวม');
- $('main').innerHTML={today:vToday,goals:vGoals,log:vLog,charts:vCharts,more:vMore}[tab]();
+ $('sub').textContent=dayOfYear()?'วันที่ '+dayOfYear()+' / 365':'อีก '+daysToYear()+' วันเริ่มปี '+S.year;$('hring').innerHTML=ring(overall(),46,'var(--acc)','ภาพรวม');
+ var r=route,v;
+ if(r[0]==='goal')v=vGoal(r[1]);else if(r[0]==='cat')v=vCat(r[1]);else v={today:vToday,goals:vGoals,log:vLog,charts:vCharts,more:vMore}[tab]();
+ $('main').innerHTML=v;if(tab==='goals'&&!r[0])srch();
  $('nav').innerHTML=TABS.map(function(t){return '<button class="'+(tab===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')" aria-label="'+t[1]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+t[2]+'</svg>'+t[1]+'</button>'}).join('')}
-function go(t){tab=t;render();window.scrollTo(0,0)}
+function daysToYear(){return Math.max(0,Math.ceil((new Date(S.year,0,1)-new Date())/864e5))}
+function nav(h){if(location.hash==='#'+h)onRoute();else location.hash=h}
+function onRoute(){var h=decodeURIComponent(location.hash.slice(1)).split('/'),prev=route.join('/');
+ if(h[0]==='goal'||h[0]==='cat'){route=h;tab='goals'}else{route=[];if(TABS.some(function(t){return t[0]===h[0]}))tab=h[0]}
+ render();if(route.join('/')!==prev)window.scrollTo(0,0)}
+window.addEventListener('hashchange',onRoute);
+function go(t){nav(t)}
 function setCat(c){cat=c;render()}
 function goLog(id){logGoal=id;go('log')}
-function load(){run('apiSnapshot').then(function(s){S=s;render()},function(e){$('main').innerHTML='<div class="card empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>'})}
+function load(){run('apiSnapshot').then(function(s){S=s;onRoute()},function(e){$('main').innerHTML='<div class="card empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>'})}
 function upd(s){S=s;render()}
 /* ---------- actions ---------- */
 function quick(id,v){run('apiLog',id,v,'').then(function(s){upd(s);toast('บันทึกแล้ว ✓',function(){var e=S.recent.filter(function(x){return x.goal_id===id})[0];if(e)run('apiDeleteLog',e.ts,id).then(function(s2){upd(s2);toast('เลิกทำแล้ว')},err)})},err)}
@@ -174,18 +250,9 @@ function delLog(ts,id){if(confirm('ลบบันทึกนี้?'))run('api
 function sheet(html){$('sheetBody').innerHTML=html;$('sheet').classList.add('on')}
 function closeSheet(){$('sheet').classList.remove('on')}
 $('sheet').addEventListener('click',function(e){if(e.target===this)closeSheet()});
-function openGoal(id){var g=G(id),p=P(id),k=kids(id),l=leads(id),c=S.charts,pm=S.premortems.filter(function(m){return m.goal_id===id});
- var h='<div class="row sp"><div class="grow"><div class="t" style="font-size:17px">'+(g.keystone?'⭐ ':'')+esc(g.title)+'</div><div class="s"><span class="dot" style="background:'+CC[g.cat]+'"></span>'+S.cats[g.cat]+(g.due?' · กำหนด '+g.due:'')+'</div></div>'+ring(p.pct,64,stColor(p.status),g.title)+'</div>';
- if(g.note)h+='<div class="s" style="margin-top:6px">'+esc(g.note)+'</div>';
- if(p.ytdTarget)h+=paceRow(g,1);
- if(g.type!=='binary'&&!k.length&&c.series[id])h+='<div class="card" style="margin:10px 0">'+bars(c.series[id],c.weeks.map(function(w){return w.slice(8)}),CC[g.cat],90)+'<div class="s">12 สัปดาห์ล่าสุด</div></div>';
- if(k.length)h+='<h2>เป้าย่อย</h2>'+k.map(function(x){var px=P(x.id);return '<div class="row sp" style="padding:8px 0" onclick="openGoal(\''+x.id+'\')"><span>'+(px.done?'✅ ':'⬜ ')+esc(x.title)+'</span><span class="s">'+(x.due||'')+'</span></div>'}).join('<hr>');
- if(l.length)h+='<h2>ตัวชี้วัดนำ</h2>'+l.map(function(x){var px=P(x.id);return '<div class="row sp" style="padding:6px 0"><span>'+esc(x.title)+'</span><span class="s num">'+fmt(px.cur)+'/'+fmt(x.target)+'</span></div>'}).join('<hr>');
- h+='<h2>Pre-mortem <span class="s">ถ้าล้มเหลว เพราะอะไร</span></h2>'+(pm.length?pm.map(function(m){return '<div class="row sp" style="padding:4px 0"><div class="grow s" style="color:var(--ink)">• '+esc(m.risk)+' → '+esc(m.response)+'</div><button class="x" style="min-height:32px;padding:2px 10px" onclick="delPM(\''+m.id+'\',\''+id+'\')">ลบ</button></div>'}).join(''):'<div class="s">ยังไม่มี</div>')+'<input id="pr" placeholder="อะไรอาจพัง" style="margin-top:8px"><input id="pp" placeholder="แผนรับมือ" style="margin-top:6px"><button class="g big" style="margin-top:6px" onclick="addPM(\''+id+'\')">เพิ่ม pre-mortem</button>';
- h+='<div class="grid2" style="margin-top:14px">'+(k.length?'':'<button class="p" onclick="closeSheet();goLog(\''+id+'\')">บันทึกผล</button>')+'<button onclick="editGoal(\''+id+'\')">แก้ไข</button><button onclick="toggleKey(\''+id+'\')">'+(g.keystone?'เลิก Keystone':'ตั้งเป็น Keystone')+'</button><button onclick="editGoal(\'\',{parent:\''+id+'\',cat:\''+g.cat+'\',type:\'binary\',period:\'once\',target:1,due:\''+(g.due||'')+'\'})">+ เป้าย่อย</button></div>';
- sheet(h)}
-function addPM(id){var r=$('pr').value;if(!r){toast('ใส่ความเสี่ยงก่อน');return}run('apiSavePremortem',id,r,$('pp').value).then(function(s){upd(s);openGoal(id)},err)}
-function delPM(pid,id){run('apiDeletePremortem',pid).then(function(s){upd(s);openGoal(id)},err)}
+function openGoal(id){closeSheet();nav('goal/'+id)}
+function addPM(id){var r=$('pr').value;if(!r){toast('ใส่ความเสี่ยงก่อน');return}run('apiSavePremortem',id,r,$('pp').value).then(function(s){upd(s);toast('เพิ่มแล้ว ✓')},err)}
+function delPM(pid,id){run('apiDeletePremortem',pid).then(function(s){upd(s)},err)}
 function toggleKey(id){var g=Object.assign({},G(id));g.keystone=!g.keystone;run('apiSaveGoal',g).then(function(s){upd(s);closeSheet();toast(g.keystone?'ตั้งเป็น Keystone แล้ว':'เลิก Keystone แล้ว')},err)}
 function editGoal(id,pre){var g=id?G(id):Object.assign({cat:'life',type:'count',target:1,unit:'',period:'week',due:'',parent:'',note:'',title:'',keystone:false,role:''},pre||{});
  var sel=function(k,opts){return '<select id="f_'+k+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(g[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'};
@@ -199,7 +266,7 @@ function editGoal(id,pre){var g=id?G(id):Object.assign({cat:'life',type:'count',
  +'<label>โน้ต</label><textarea id="f_note" rows="2">'+esc(g.note)+'</textarea>'
  +'<div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveGoal(\''+(id||'')+'\')">บันทึก</button></div>'+(id?'<button class="x big" style="margin-top:10px" onclick="delGoal(\''+id+'\')">ลบเป้าหมายนี้</button>':''))}
 function saveGoal(id){var o={id:id,active:true};['title','cat','type','target','unit','period','due','parent','keystone','role','note'].forEach(function(k){o[k]=$('f_'+k).value});if(!o.title){toast('ใส่ชื่อก่อน');return}run('apiSaveGoal',o).then(function(s){upd(s);closeSheet();toast('บันทึกแล้ว ✓')},err)}
-function delGoal(id){var g=G(id);if(confirm('ลบ "'+g.title+'" และเป้าย่อยทั้งหมด? ย้อนกลับไม่ได้'))run('apiDeleteGoal',id).then(function(s){upd(s);closeSheet();toast('ลบแล้ว')},err)}
+function delGoal(id){var g=G(id);if(confirm('ลบ "'+g.title+'" และเป้าย่อยทั้งหมด? ย้อนกลับไม่ได้'))run('apiDeleteGoal',id).then(function(s){closeSheet();S=s;nav(g.parent?'goal/'+g.parent:'cat/'+g.cat);toast('ลบแล้ว')},err)}
 function openReview(){var f=function(k,l,r){return '<label>'+l+'</label><textarea id="r_'+k+'" rows="'+(r||2)+'"></textarea>'};
  sheet('<div class="t" style="font-size:17px">ทบทวนประจำสัปดาห์</div>'+f('wins','ชนะอะไรบ้าง')+f('failure','พลาดอะไร (failure résumé)')+f('lesson','บทเรียน')+f('issue','ปัญหาที่ต้อง Solve for X')+f('next3','3 ก้าวถัดไป',3)+'<div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveReview()">บันทึก</button></div>')}
 function saveReview(){var r={};['wins','failure','lesson','issue','next3'].forEach(function(k){r[k]=$('r_'+k).value});if(!r.wins&&!r.failure&&!r.lesson){toast('กรอกอย่างน้อย 1 ช่อง');return}run('apiSaveReview',r).then(function(s){upd(s);closeSheet();toast('บันทึกแล้ว ✓')},err)}

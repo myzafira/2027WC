@@ -150,6 +150,7 @@ def compute(goals, logs, at):
             r["periodDone"] = r["pct"] >= 100
         due = datetime.strptime(g["due"], "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=TZ) if g["due"] else None
         if r["done"]: r["status"] = "done"
+        elif at < ys and (r["ytdTarget"] or not due): r["status"] = "pre"   # the year has not started yet
         elif r["ytdTarget"]:
             exp = r["ytdTarget"] * doy / 365; r["expected"] = rnd(exp)
             r["status"] = "ahead" if r["ytd"] >= exp * 0.95 else ("ontrack" if r["ytd"] >= exp * 0.7 else "behind")
@@ -179,18 +180,25 @@ def charts(goals, logs, at):
         series[g["id"]] = [round(10 * v / n[i]) / 10 if g["type"] == "level" and n[i] else v for i, v in enumerate(s)]
     return {"weeks": weeks, "total": total, "byCat": by_cat, "series": series}
 
+def history(logs, n=15):
+    h = {}
+    for e in reversed(logs):
+        lst = h.setdefault(e["goal_id"], [])
+        if len(lst) < n: lst.append(e)
+    return h
+
 def snapshot(db):
     goals = read_goals(db); logs = db.q("SELECT ts,goal_id,value,note,source FROM log ORDER BY ts")
     alerts = db.q("SELECT * FROM alerts")
     for a in alerts: a["enabled"] = bool(a["enabled"]); a["last_sent"] = (a["last_sent"] or "").lstrip("d")
     return {"year": YEAR, "cats": CATS, "goals": goals, "progress": compute(goals, logs, now()),
-            "recent": list(reversed(logs))[:30], "charts": charts(goals, logs, now()), "alerts": alerts,
+            "recent": list(reversed(logs))[:30], "history": history(logs), "charts": charts(goals, logs, now()), "alerts": alerts,
             "reviews": db.q("SELECT ts,wins,failure,lesson,issue,next3 FROM reviews ORDER BY ts DESC LIMIT 12"),
             "decisions": db.q("SELECT ts,title,optA,optB,optC,choice,why,review_date,outcome FROM decisions ORDER BY ts DESC LIMIT 20"),
             "premortems": db.q("SELECT id,ts,goal_id,risk,response FROM premortems")}
 
 # ---------------- text builders ----------------
-def icon(s): return {"done": "✅", "ahead": "🟢", "ontrack": "🟡", "soon": "🟠", "behind": "🔴", "none": "⚪"}.get(s, "⚪")
+def icon(s): return {"done": "✅", "ahead": "🟢", "ontrack": "🟡", "soon": "🟠", "behind": "🔴", "pre": "⏳", "none": "⚪"}.get(s, "⚪")
 
 def keystone_text(snap):
     ks = [g for g in snap["goals"] if g["active"] and g["keystone"]]

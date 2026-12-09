@@ -22,7 +22,9 @@ class T(unittest.TestCase):
         g.handle_text(self.db, "done Tokyo Marathon"); g.add_log(self.db, "h6a", 1)
         p = g.snapshot(self.db)["progress"]; self.assertTrue(p["h3"]["done"]); self.assertEqual(p["h6"]["pct"], 100)
     def test_out_of_year_logs_ignored(self):
-        at(2026, 12, 8); g.add_log(self.db, "l1", 1); self.assertEqual(g.snapshot(self.db)["progress"]["l1"]["pct"], 0)
+        at(2026, 12, 8); g.add_log(self.db, "l1", 1); snap = g.snapshot(self.db); p = snap["progress"]
+        self.assertEqual(p["l1"]["pct"], 0); self.assertEqual(p["l1"]["status"], "pre"); self.assertEqual(p["h3"]["status"], "ontrack")
+        self.assertEqual(snap["history"]["l1"][0]["value"], 1)
     def test_tick_once_per_day(self):
         at(2027, 3, 10, 6, 50); self.assertEqual(g.tick(self.db), [])
         at(2027, 3, 10, 7, 5); m = g.tick(self.db); self.assertEqual(len(m), 1); self.assertIn("อรุณสวัสดิ์", m[0])
