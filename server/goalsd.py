@@ -192,7 +192,7 @@ def snapshot(db):
     alerts = db.q("SELECT * FROM alerts")
     for a in alerts: a["enabled"] = bool(a["enabled"]); a["last_sent"] = (a["last_sent"] or "").lstrip("d")
     return {"year": YEAR, "cats": CATS, "goals": goals, "progress": compute(goals, logs, now()),
-            "recent": list(reversed(logs))[:30], "history": history(logs), "charts": charts(goals, logs, now()), "alerts": alerts,
+            "recent": list(reversed(logs))[:30], "history": history(logs), "doy": max(0, int((now() - datetime(YEAR, 1, 1, tzinfo=TZ)).total_seconds() // 86400) + 1) if now() >= datetime(YEAR, 1, 1, tzinfo=TZ) else 0, "charts": charts(goals, logs, now()), "alerts": alerts,
             "reviews": db.q("SELECT ts,wins,failure,lesson,issue,next3 FROM reviews ORDER BY ts DESC LIMIT 12"),
             "decisions": db.q("SELECT ts,title,optA,optB,optC,choice,why,review_date,outcome FROM decisions ORDER BY ts DESC LIMIT 20"),
             "premortems": db.q("SELECT id,ts,goal_id,risk,response FROM premortems")}

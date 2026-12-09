@@ -77,7 +77,7 @@ var PER={day:'วัน',week:'สัปดาห์',month:'เดือน',qu
 var TABS=[['today','วันนี้','<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>'],
  ['goals','เป้าหมาย','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
  ['log','บันทึก','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
- ['charts','กราฟ','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+ ['charts','สรุปผล','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
  ['more','เพิ่มเติม','<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>']];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -92,7 +92,7 @@ function leads(id){return S.goals.filter(function(g){return g.parent===id&&g.act
 function tops(){return S.goals.filter(function(g){return g.active&&!g.parent})}
 function catPct(c){var a=tops().filter(function(g){return g.cat===c});return a.length?Math.round(a.reduce(function(s,g){return s+Math.min(100,P(g.id).pct)},0)/a.length):0}
 function overall(){var a=tops();return a.length?Math.round(a.reduce(function(s,g){return s+Math.min(100,P(g.id).pct)},0)/a.length):0}
-function dayOfYear(){var d=new Date(),y=new Date(S.year,0,1);return Math.max(0,Math.min(365,Math.floor((d-y)/864e5)+1))}
+function dayOfYear(){if(S.doy!==undefined)return Math.min(365,S.doy);var d=new Date(),y=new Date(S.year,0,1);return d<y?0:Math.min(365,Math.floor((d-y)/864e5)+1)}
 function stColor(s){return{done:'var(--good)',ahead:'var(--good)',ontrack:'var(--mid)',soon:'var(--warn)',behind:'var(--bad)'}[s]||'var(--none)'}
 /* ---------- chart pieces (inline SVG) ---------- */
 function ring(pct,size,color,label){var r=size/2-7,c=2*Math.PI*r,v=Math.min(100,Math.max(0,pct));
@@ -105,8 +105,9 @@ function stack(c,labels,h){h=h||120;var w=300,n=labels.length,bw=w/n,tot=labels.
  return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" role="img" aria-label="จำนวนบันทึกต่อสัปดาห์">'+o+'</svg>'}
 function spark(vals,color){var w=120,h=34,n=vals.length,max=Math.max.apply(null,vals.concat([1])),pts=vals.map(function(v,i){return(i*(w-4)/(n-1)+2)+','+(h-3-(h-8)*v/max)}).join(' ');
  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
-function paceRow(g,nt){var p=P(g.id);if(!p.ytdTarget)return '';var pctY=Math.min(100,100*p.ytd/p.ytdTarget),exp=Math.min(100,100*(p.expected||0)/p.ytdTarget);
- return '<div style="margin:10px 0"><div class="row sp"><span class="t" style="font-size:13px">'+(nt?'ความคืบหน้าปีนี้':esc(g.title))+'</span><span class="pill '+ST[p.status][1]+'">'+ST[p.status][0]+'</span></div><div style="position:relative;height:10px;background:var(--line);border-radius:99px;margin:6px 0"><i style="position:absolute;left:0;top:0;height:100%;width:'+pctY+'%;background:'+stColor(p.status)+';border-radius:99px"></i><i style="position:absolute;top:-3px;height:16px;width:2px;background:var(--ink);left:'+exp+'%" title="ควรอยู่ตรงนี้"></i></div><div class="s num">สะสม '+fmt(p.ytd)+' / '+fmt(p.ytdTarget)+' '+esc(g.unit)+' · เส้นดำ = ควรอยู่ที่ '+fmt(p.expected||0)+'</div></div>'}
+function paceRow(g,showTitle){var p=P(g.id);if(!p.ytdTarget)return '';var pctY=Math.min(100,100*p.ytd/p.ytdTarget),exp=Math.min(100,100*(p.expected||0)/p.ytdTarget),u=esc(g.unit||''),pre=p.status==='pre',gap=(p.expected||0)-p.ytd;
+ var say=pre?'ยังไม่เริ่ม นับตั้งแต่ 1 ม.ค. '+S.year:(gap>0?'ขาดอีก <b>'+fmt(gap)+' '+u+'</b> ถึงจะทันแผน':'นำแผน <b>'+fmt(-gap)+' '+u+'</b>');
+ return '<div style="margin:14px 0"><div class="row sp"><span class="t" style="font-size:14px">'+(showTitle===false?'ความคืบหน้าปีนี้':esc(g.title))+'</span><span class="pill '+(ST[p.status]||['',''])[1]+'">'+(ST[p.status]||['',''])[0]+'</span></div><div style="position:relative;height:10px;background:var(--line);border-radius:99px;margin:8px 0"><i style="position:absolute;left:0;top:0;height:100%;width:'+pctY+'%;background:'+stColor(p.status)+';border-radius:99px"></i>'+(pre?'':'<i style="position:absolute;top:-3px;height:16px;width:2px;background:var(--ink);left:'+exp+'%"></i>')+'</div><div class="s">ทำแล้ว <b class="num">'+fmt(p.ytd)+'</b> จากเป้าทั้งปี '+fmt(p.ytdTarget)+' '+u+(pre?'':' · ณ วันนี้ควรได้ '+fmt(p.expected||0))+'</div><div class="s" style="color:var(--ink);margin-top:2px">'+say+'</div></div>'}
 /* ---------- screens ---------- */
 function goalCard(g,opts){opts=opts||{};var p=P(g.id),k=kids(g.id),info='';
  if(k.length)info='เป้าย่อย '+(p.kidsDone||0)+'/'+(p.kids||0);
@@ -170,7 +171,7 @@ function vGoal(id){var g=G(id);if(!g)return backBtn('goals','กลับ')+'<di
   +'<div class="verdict">'+verdict(g,p,k)+'</div></div>';
  h+=stats(g,p,k);
  if(!k.length&&!(g.type==='binary'&&p.done))h+='<div class="sec">บันทึกผล</div><div class="card">'+(quickBtns(g)||'')+'<div class="row" style="margin-top:8px"><input id="gv" type="number" inputmode="decimal" step="any" placeholder="จำนวน'+unitTxt(g)+'" style="flex:1"><button class="p" onclick="logHere(\''+id+'\')">บันทึก</button></div></div>';
- if(p.ytdTarget&&p.status!=='pre')h+='<div class="sec">ความเร็วเทียบแผนทั้งปี</div><div class="card">'+paceRow(g,1)+'</div>';
+ if(p.ytdTarget&&p.status!=='pre')h+='<div class="sec">ทำได้ตามแผนไหม</div><div class="card">'+paceRow(g,false)+'<div class="s">แถบสี = ที่ทำได้แล้ว · เส้นดำ = จุดที่ควรอยู่ ณ วันนี้</div></div>';
  if(g.type!=='binary'&&!k.length&&c.series[id]&&c.series[id].some(function(v){return v}))h+='<div class="sec">12 สัปดาห์ล่าสุด</div><div class="card">'+bars(c.series[id],c.weeks.map(function(w){return w.slice(8)}),CC[g.cat],100)+'</div>';
  if(k.length)h+='<div class="sec">เป้าย่อย ('+(p.kidsDone||0)+'/'+(p.kids||0)+')</div><div class="card" style="padding:4px 14px">'+k.map(function(x){var px=P(x.id);return '<div class="grow2"><span class="ck'+(px.done?' on':'')+'" onclick="'+(px.done||x.type!=='binary'?'':'quick(\''+x.id+'\',1)')+'">'+(px.done?'✓':'')+'</span><div class="grow" onclick="openGoal(\''+x.id+'\')"><div>'+esc(x.title)+'</div><div class="s">'+(x.due?'กำหนด '+x.due:'')+(px.daysLeft!==undefined&&!px.done?(px.daysLeft>=0?' · อีก '+px.daysLeft+' วัน':' · ⚠️ เลยกำหนด '+(-px.daysLeft)+' วัน'):'')+(x.type!=='binary'?' · '+Math.round(px.pct)+'%':'')+'</div></div><span class="s">›</span></div>'}).join('<hr style="margin:0">')+'</div>';
  if(l.length)h+='<div class="sec">ตัวชี้วัดนำ (สิ่งที่ทำได้ทุกวัน)</div>'+l.map(function(x){return goalCard(x,{quick:1})}).join('');
@@ -188,13 +189,17 @@ function vLog(){var gs=S.goals.filter(function(g){return g.active&&!kids(g.id).l
   var p=P(g.id);h+='<div class="card s" style="margin-top:14px">ตอนนี้: '+Math.round(p.pct)+'%'+(p.ytdTarget?' · สะสมปีนี้ '+fmt(p.ytd)+'/'+fmt(p.ytdTarget):'')+'</div>'}
  h+='<h2>บันทึกล่าสุด</h2><div class="card">'+(S.recent.length?S.recent.slice(0,12).map(function(e){var gg=G(e.goal_id);return '<div class="row sp" style="padding:6px 0"><div class="grow"><div style="font-size:14px">'+esc(gg?gg.title:e.goal_id)+' <b class="num">+'+fmt(e.value)+'</b></div><div class="s">'+new Date(e.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})+(e.note?' · '+esc(e.note):'')+'</div></div><button class="x" style="min-height:34px;padding:4px 10px" onclick="delLog('+e.ts+',\''+e.goal_id+'\')">ลบ</button></div>'}).join('<hr>'):'<div class="empty">ยังไม่มี</div>')+'</div>';
  return h}
-function vCharts(){var c=S.charts,h='<h2>ภาพรวมแต่ละหมวด</h2><div class="card"><div class="grid2">'+Object.keys(S.cats).map(function(k){return '<div class="row" style="flex-direction:column;gap:4px">'+ring(catPct(k),84,CC[k],S.cats[k])+'<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+S.cats[k]+'</span></div>'}).join('')+'</div></div>';
- var wl=c.weeks.map(function(w){return w.slice(8)+'/'+w.slice(5,7)});
- h+='<h2>บันทึกต่อสัปดาห์ (12 สัปดาห์)</h2><div class="card">'+stack(c,wl)+'<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">'+Object.keys(S.cats).map(function(k){return '<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+S.cats[k]+'</span>'}).join('')+'</div></div>';
- var pace=S.goals.filter(function(g){return g.active&&!g.parent&&P(g.id).ytdTarget&&g.type!=='level'});
- h+='<h2>ความคืบหน้าเทียบ pace ทั้งปี</h2><div class="card">'+(pace.length?pace.map(paceRow).join(''):'<div class="empty">ยังไม่มีข้อมูล</div>')+'<div class="s">วันที่ '+dayOfYear()+' จาก 365</div></div>';
- var cg=chartGoal||(S.goals.filter(function(g){return g.active&&!kids(g.id).length&&g.type!=='binary'})[0]||{}).id,gs=S.goals.filter(function(g){return g.active&&!kids(g.id).length&&g.type!=='binary'});
- h+='<h2>รายเป้าหมาย</h2><div class="card"><select onchange="chartGoal=this.value;render()">'+gs.map(function(g){return '<option value="'+g.id+'"'+(g.id===cg?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>'+(cg&&c.series[cg]?'<div style="margin-top:10px">'+bars(c.series[cg],wl,CC[(G(cg)||{}).cat]||'var(--acc)')+'</div><div class="s">ผลรวม/ค่าเฉลี่ยต่อสัปดาห์'+(G(cg).target?' · เป้า '+fmt(G(cg).target)+' '+esc(G(cg).unit)+'/'+(PER[G(cg).period]||''):'')+'</div>':'')+'</div>';
+function vCharts(){var c=S.charts,pre=dayOfYear()===0;
+ var h='<h2>สรุปผลแต่ละหมวด <span class="s">แตะเพื่อดูรายละเอียด</span></h2><div class="card"><div class="grid2">'+Object.keys(S.cats).map(function(k){return '<div class="row" style="flex-direction:column;gap:4px;cursor:pointer" onclick="nav(\'cat/'+k+'\')">'+ring(catPct(k),84,CC[k],S.cats[k])+'<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+CI[k]+' '+S.cats[k]+'</span></div>'}).join('')+'</div></div>';
+ var wl=c.weeks.map(function(w){return w.slice(8)+'/'+w.slice(5,7)}),any=c.total.some(function(v){return v});
+ h+='<h2>ที่ผ่านมา: ลงบันทึกกี่ครั้งต่อสัปดาห์ <span class="s">12 สัปดาห์ล่าสุด</span></h2><div class="card">'+(any?stack(c,wl)+'<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">'+Object.keys(S.cats).map(function(k){return '<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+S.cats[k]+'</span>'}).join('')+'</div>':'<div class="empty">ยังไม่มีบันทึก เริ่มบันทึกแล้วกราฟจะขึ้นที่นี่</div>')+'</div>';
+ h+='<h2>ทำได้ตามแผนไหม <span class="s">เทียบกับจุดที่ควรอยู่ ณ วันนี้</span></h2>';
+ if(pre)h+='<div class="card">⏳ ปี '+S.year+' เริ่ม 1 ม.ค. (อีก '+daysToYear()+' วัน) จึงยังไม่มีการเทียบแผน หลังเริ่มปี หน้านี้จะบอกว่าแต่ละเป้า <b>นำ</b> หรือ <b>ตามหลัง</b> อยู่เท่าไร</div>';
+ else{h+='<div class="s" style="margin:-4px 0 6px">แถบสี = ที่ทำได้แล้ว · เส้นดำ = จุดที่ควรอยู่ ณ วันนี้ (วันที่ '+dayOfYear()+' จาก 365)</div>';
+  Object.keys(S.cats).forEach(function(k){var a=S.goals.filter(function(g){return g.active&&!g.parent&&g.cat===k&&P(g.id).ytdTarget&&g.type!=='level'});
+   if(a.length)h+='<div class="sec">'+CI[k]+' '+S.cats[k]+'</div><div class="card">'+a.map(function(g){return paceRow(g)}).join('<hr style="margin:0">')+'</div>'})}
+ var gs=S.goals.filter(function(g){return g.active&&!kids(g.id).length&&g.type!=='binary'}),cg=chartGoal||(gs[0]||{}).id;
+ h+='<h2>ดูทีละเป้าหมาย</h2><div class="card"><select onchange="chartGoal=this.value;render()">'+gs.map(function(g){return '<option value="'+g.id+'"'+(g.id===cg?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>'+(cg&&c.series[cg]?'<div style="margin-top:10px">'+bars(c.series[cg],wl,CC[(G(cg)||{}).cat]||'var(--acc)')+'</div><div class="s">ทำได้ในแต่ละสัปดาห์'+(G(cg).target?' · เป้า '+fmt(G(cg).target)+' '+esc(G(cg).unit||'')+(PER[G(cg).period]?' ต่อ'+PER[G(cg).period]:''):'')+'</div><button class="g big" style="margin-top:8px" onclick="nav(\'goal/'+cg+'\')">เปิดหน้ารายละเอียดเป้านี้</button>':'')+'</div>';
  return h}
 var ATYPES={brief:'สรุปเช้า',evening:'เช็กก่อนนอน',weekly:'สรุปสัปดาห์',monthly:'ทบทวนรายเดือน',goal:'เตือนเป้าหมาย',behind:'เป้าที่ตามหลัง',deadline:'กำหนดใกล้ถึง',custom:'ข้อความกำหนดเอง'},DN=['จ','อ','พ','พฤ','ศ','ส','อา'];
 function hhmm(n){n=Number(n)||0;return ('0'+Math.floor(n/100)).slice(-2)+':'+('0'+n%100).slice(-2)}
