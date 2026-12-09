@@ -76,4 +76,9 @@ class T(unittest.TestCase):
         self.assertTrue(url.endswith("/SID")); self.assertEqual(cfg["sheet_id"], "SID")
         data = {d["range"]: d["values"] for d in calls[-1][2]["data"]}
         self.assertEqual(data["'Progress'!A1"][0][0], "id"); self.assertEqual(len(data["'Log'!A1"]), 2)
+    def test_weekly_digest(self):
+        g.add_log(self.db, "h1", 1, "วิ่งสวน"); at(2027, 3, 12)
+        d = g.weekly_digest(self.db); self.assertEqual(d["total_logs"], 1); self.assertIn("วิ่งสวน", " ".join(d["notes"]))
+        self.assertTrue(any(x.startswith("⭐h1") for x in d["goals"])); self.assertIn("เขียนไดอารี่ทุกวัน", d["no_logs_this_week"])
+        self.assertIn("บันทึกรวม 1 ครั้ง", g.weekly_text(self.db))
 if __name__ == "__main__": unittest.main(verbosity=2)

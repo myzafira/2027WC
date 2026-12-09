@@ -391,6 +391,37 @@ def ai_context(db):
         snap["progress"][g["id"]]["pct"], " รอบนี้=" + fnum(snap["progress"][g["id"]]["cur"]) if snap["progress"][g["id"]].get("cur") else "")
         for g in snap["goals"] if g["active"])
 
+def weekly_digest(db, days=7):
+    """Facts for the weekly AI coach (Hermes/Gemini): what happened in the last `days` days, per goal, plus gaps."""
+    snap = snapshot(db); at = now(); since = ms(at - timedelta(days=days))
+    logs = [e for e in db.q("SELECT ts,goal_id,value,note FROM log ORDER BY ts") if e["ts"] >= since]
+    by = {}
+    for e in logs: by.setdefault(e["goal_id"], []).append(e)
+    byid = {g["id"]: g for g in snap["goals"]}; lines = []; behind = []; quiet = []
+    for g in snap["goals"]:
+        if not g["active"] or g["parent"]: continue
+        p = snap["progress"][g["id"]]; ls = by.get(g["id"], [])
+        row = "%s%s|%s|สถานะ=%s|ความคืบหน้า %d%%|บันทึก %d ครั้งใน %d วัน" % ("⭐" if g["keystone"] else "", g["id"], g["title"], p["status"], p["pct"], len(ls), days)
+        if g["type"] == "sum" and ls: row += "|รวม %s %s" % (fnum(sum(e["value"] for e in ls)), g["unit"])
+        if p.get("daysLeft") is not None and not p.get("done"): row += "|เหลือ %d วันถึงกำหนด" % p["daysLeft"]
+        lines.append(row)
+        if p["status"] == "behind": behind.append(g["title"])
+        if not ls and g["period"] in ("day", "week") and p["status"] != "pre": quiet.append(g["title"])
+    notes = ["%s %s: %s" % (datetime.fromtimestamp(e["ts"] / 1000, TZ).strftime("%d/%m"), byid[e["goal_id"]]["title"] if e["goal_id"] in byid else e["goal_id"], e["note"]) for e in logs if e["note"]][-15:]
+    rv = snap["reviews"][0] if snap["reviews"] else None
+    return {"asOf": at.strftime("%Y-%m-%d %H:%M"), "year": YEAR, "doy": snap.get("doy", 0), "days": days, "total_logs": len(logs),
+            "goals": lines, "behind": behind, "no_logs_this_week": quiet, "notes": notes,
+            "last_review": rv, "keystone": [g["title"] for g in snap["goals"] if g["active"] and g["keystone"]]}
+
+def weekly_text(db, days=7):
+    d = weekly_digest(db, days)
+    out = ["ข้อมูลสรุป %d วันล่าสุด (ณ %s) บันทึกรวม %d ครั้ง" % (days, d["asOf"], d["total_logs"]), "", "รายเป้าหมาย (⭐=Keystone)"] + d["goals"]
+    if d["behind"]: out += ["", "ตามหลังแผน: " + ", ".join(d["behind"])]
+    if d["no_logs_this_week"]: out += ["ไม่มีบันทึกเลยใน %d วัน: %s" % (days, ", ".join(d["no_logs_this_week"]))]
+    if d["notes"]: out += ["", "โน้ตที่เขียนไว้"] + d["notes"]
+    if d["last_review"]: out += ["", "ทบทวนครั้งล่าสุด: ชนะ=%s | พลาด=%s | บทเรียน=%s" % (d["last_review"]["wins"], d["last_review"]["failure"], d["last_review"]["lesson"])]
+    return "\n".join(out)
+
 # ---------------- API used by the dashboard (same names as Apps Script) ----------------
 class API:
     def __init__(self, db): self.db = db
@@ -555,6 +586,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"): return self._send(200, open(os.path.join(HERE, "static", "index.html"), "rb").read(), "text/html; charset=utf-8")
         if u.path == "/api/status": return self._send(200, summary(snapshot(self.db), "ภาพรวม"), "text/plain; charset=utf-8")
         if u.path == "/api/context": return self._send(200, ai_context(self.db), "text/plain; charset=utf-8")
+        if u.path == "/api/weekly": return self._send(200, weekly_text(self.db), "text/plain; charset=utf-8")
+        if u.path == "/api/weekly.json": return self._send(200, json.dumps(weekly_digest(self.db), ensure_ascii=False))
         if u.path == "/api/snapshot": return self._send(200, json.dumps(snapshot(self.db), ensure_ascii=False))
         self._send(404, "not found", "text/plain")
     def do_POST(self):
