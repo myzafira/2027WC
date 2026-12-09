@@ -1,4 +1,4 @@
-import json, os, tempfile, threading, unittest, urllib.request
+import json, os, sqlite3, tempfile, threading, unittest, urllib.request
 from datetime import datetime
 os.environ["GOALSD_HOME"] = tempfile.mkdtemp()
 import goalsd as g
@@ -114,4 +114,16 @@ class GarminPlan(unittest.TestCase):
         db = g.DB(os.path.join(tempfile.mkdtemp(), "t.db")); g.seed_if_empty(db)
         g.add_log(db, "l1", 1, "x", "garmin", "2027-03-08 06:30"); e = db.q("SELECT ts FROM log")[0]["ts"]
         self.assertEqual(datetime.fromtimestamp(e / 1000, g.TZ).strftime("%Y-%m-%d %H:%M"), "2027-03-08 06:30")
+class Ops(unittest.TestCase):
+    def test_backup_and_streak(self):
+        d = tempfile.mkdtemp(); db = g.DB(os.path.join(d, "t.db")); g.seed_if_empty(db)
+        g.HOME = d
+        out = g.backup(db, {"backup_dir": os.path.join(d, "x")}); self.assertEqual(len(out), 2); self.assertTrue(all(os.path.getsize(p) > 0 for p in out))
+        self.assertEqual(g.backup(db, {}), [])  # same day: no duplicate
+        con = sqlite3.connect(out[0]); self.assertGreater(con.execute("SELECT count(*) FROM goals").fetchone()[0], 5); con.close()
+        at(2027, 6, 1); first = g.streak_check(db, days=14); self.assertTrue(first is None or "ตามหลัง" in first)
+        beh = json.loads(g.kv_get(db, "behind_since", "{}"))
+        if beh:
+            at(2027, 6, 20); m = g.streak_check(db, days=14); self.assertIn("ตามหลังมา 19 วัน", m)
+            at(2027, 6, 21); self.assertIsNone(g.streak_check(db, days=14))
 if __name__ == "__main__": unittest.main(verbosity=2)

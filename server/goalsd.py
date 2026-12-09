@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS decisions(rid INTEGER PRIMARY KEY AUTOINCREMENT, ts I
 CREATE TABLE IF NOT EXISTS premortems(id TEXT PRIMARY KEY, ts INTEGER, goal_id TEXT, risk TEXT, response TEXT);
 CREATE TABLE IF NOT EXISTS alerts(id TEXT PRIMARY KEY, name TEXT, type TEXT, time INTEGER, days TEXT, goal_id TEXT, param TEXT, text TEXT,
   enabled INTEGER, last_sent TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 """
 
 class DB:
@@ -703,6 +704,53 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._send(200, json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
 
+def kv_get(db, k, d=""):
+    r = db.q("SELECT v FROM kv WHERE k=?", (k,)); return r[0]["v"] if r else d
+def kv_set(db, k, v): db.x("INSERT OR REPLACE INTO kv VALUES(?,?)", (k, v))
+
+def backup(db, cfg, keep=14):
+    """Nightly consistent copy of goals.db (sqlite backup API). Extra copy to cfg['backup_dir'] if set."""
+    stamp = now().strftime("%Y%m%d"); name = "goals-%s.db" % stamp
+    dirs = [os.path.join(HOME, "backups")] + ([cfg["backup_dir"]] if cfg.get("backup_dir") else [])
+    done = []
+    for d in dirs:
+        try:
+            os.makedirs(d, exist_ok=True); dst = os.path.join(d, name)
+            if os.path.exists(dst): continue
+            with db.lock:
+                src = db.c(); out = sqlite3.connect(dst)
+                try: src.backup(out)
+                finally: out.close(); src.close()
+            old = sorted(f for f in os.listdir(d) if re.match(r"^goals-\d{8}\.db$", f))
+            for f in old[:-keep]:
+                try: os.remove(os.path.join(d, f))
+                except OSError: pass
+            done.append(dst)
+        except Exception as e: print("backup", d, e, file=sys.stderr)
+    return done
+
+def streak_check(db, days=14, repeat=7):
+    """Message when a top-level goal has been 'behind' continuously for >= days (re-sent every `repeat` days)."""
+    snap = snapshot(db); t = today_str(); first = json.loads(kv_get(db, "behind_since", "{}")); last = json.loads(kv_get(db, "behind_sent", "{}"))
+    cur = {g["id"]: g for g in snap["goals"] if g["active"] and not g["parent"] and snap["progress"].get(g["id"], {}).get("status") == "behind"}
+    first = {k: v for k, v in first.items() if k in cur}
+    for k in cur: first.setdefault(k, t)
+    out = []
+    for k, g in cur.items():
+        n = (datetime.strptime(t, "%Y-%m-%d") - datetime.strptime(first[k], "%Y-%m-%d")).days
+        if n >= days and (k not in last or (datetime.strptime(t, "%Y-%m-%d") - datetime.strptime(last[k], "%Y-%m-%d")).days >= repeat):
+            out.append("• %s ตามหลังมา %d วัน (%d%%)" % (g["title"], n, snap["progress"][k]["pct"])); last[k] = t
+    kv_set(db, "behind_since", json.dumps(first)); kv_set(db, "behind_sent", json.dumps(last))
+    if out: return "🔴 ตามหลังต่อเนื่องเกิน %d วัน\n%s\nเลือก 1 เรื่อง ทำก้าวเล็กสุดวันนี้ หรือปรับเป้าให้สมจริง (แก้ได้ที่ dashboard)" % (days, "\n".join(out))
+
+def daily_jobs(db, cfg):
+    """Run once per day after 02:00 (backup) and 09:00 (streak alert)."""
+    n = now(); t = today_str()
+    if n.hour >= 2 and kv_get(db, "backup_day") != t: kv_set(db, "backup_day", t); backup(db, cfg)
+    if n.hour >= 9 and kv_get(db, "streak_day") != t:
+        kv_set(db, "streak_day", t); m = streak_check(db)
+        if m: TG.send(m)
+
 def scheduler(db, cfg):
     last_sync = 0
     while True:
@@ -711,6 +759,7 @@ def scheduler(db, cfg):
                 fresh = load_config(); fresh.pop("port", None); fresh.pop("host", None); cfg.update(fresh); TG.configure(cfg)
             except Exception as e: print("config reload:", e, file=sys.stderr)
             for m in tick(db): TG.send(m)
+            daily_jobs(db, cfg)
             if time.time() - last_sync > cfg["sync_minutes"] * 60: last_sync = time.time(); sync_once(db, cfg)
         except Exception as e: print("scheduler:", e, file=sys.stderr)
         time.sleep(30)
@@ -724,6 +773,7 @@ def main():
     if cmd == "init":
         print("data dir:", HOME); print("dash key:", cfg["dash_key"]); return
     if cmd == "cmd": print(handle_text(db, " ".join(sys.argv[2:]))); return
+    if cmd == "backup": print(backup(db, cfg)); return
     if cmd == "sheet": print(sheet_sync(db, cfg)); return
     if cmd == "notify": print(TG.send(" ".join(sys.argv[2:]))); return
     if sys.stdout is None or os.environ.get("GOALSD_LOGFILE"):  # pythonw / Task Scheduler: log to data/goalsd.log
