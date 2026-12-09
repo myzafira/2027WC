@@ -67,11 +67,12 @@ def client(login_with_password=False):
 def fetch(g, days):
     end = date.today(); start = end - timedelta(days=days)
     acts = g.get_activities_by_date(start.isoformat(), end.isoformat()) or []
-    sleep = {}
+    sleep = {}; err = None
     for i in range(days + 1):
         d = (end - timedelta(days=i)).isoformat()
         try: sleep[d] = ((g.get_sleep_data(d) or {}).get("dailySleepDTO") or {}).get("sleepTimeSeconds", 0) / 3600.0
-        except Exception: pass
+        except Exception as e: err = err or "%s: %s" % (type(e).__name__, e)
+    print("กิจกรรมที่พบ %d รายการ | ข้อมูลนอนที่พบ %d จาก %d วัน%s" % (len(acts), sum(1 for v in sleep.values() if v), days + 1, (" | error: " + err) if err else ""))
     return acts, sleep
 
 def main():
