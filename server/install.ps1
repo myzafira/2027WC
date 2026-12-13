@@ -11,6 +11,14 @@ if (-not $py) {
   $py = Get-ChildItem "$env:LOCALAPPDATA\hermes\tools" -Recurse -Filter python.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
 }
 if (-not $py) { throw 'ไม่พบ python.exe' }
+# ถ้ารันจากในแอป Claude (MSIX) path ใน AppData\Local ถูก virtualize: Task Scheduler มองไม่เห็น
+# จึงแปลงเป็น path จริงใต้ Packages\Claude_*\LocalCache\Local
+if ($py -like "$env:LOCALAPPDATA\*") {
+  $rel = $py.Substring($env:LOCALAPPDATA.Length + 1)
+  $real = Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue |
+    ForEach-Object { Join-Path $_.FullName "LocalCache\Local\$rel" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($real) { $py = $real }
+}
 $pyw = Join-Path (Split-Path $py) 'pythonw.exe'; if (-not (Test-Path $pyw)) { $pyw = $py }
 Write-Host "Python: $py"
 
