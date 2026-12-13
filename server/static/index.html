@@ -11,39 +11,39 @@
 --c-health:#0d9488;--c-life:#7c3aed;--c-money:#d97706;--c-work:#2563eb;--r:16px}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#141b2e;--ink:#e8edf7;--mut:#94a3b8;--line:#243049;--accs:#1e2547;--acc:#818cf8}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Noto Sans Thai",sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html,body{margin:0}body{background:var(--bg);color:var(--ink);font:.9375rem/1.45 system-ui,-apple-system,"Noto Sans Thai",sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .wrap{max-width:640px;margin:0 auto;padding:0 14px}
 header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 0 10px}
 header .wrap{display:flex;align-items:center;gap:12px}
-header h1{font-size:17px;margin:0;flex:1}header small{display:block;color:var(--mut);font-weight:400;font-size:12px}
-.yrs{display:flex;gap:6px;margin-top:8px}.yrs button{flex:1;padding:5px 0;min-height:32px;font-size:13px;border-radius:99px}.yrs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}.yrs button.cur:not(.on){border-color:var(--acc)}
-.vrow{padding:12px 0;border-top:1px solid var(--line)}.vrow:first-child{border-top:0}.vtxt{white-space:pre-wrap;font-size:13px;margin-top:4px}
-.aibox{border-left:3px solid var(--acc)}.aitxt{white-space:pre-wrap;font-size:14px;line-height:1.55;margin-top:8px}.aitxt b{color:var(--acc)}.aimeta{font-size:11px;color:var(--mut);margin-top:8px}
-.ybar{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--accs);font-size:13px}
-h2{font-size:15px;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:1.0625rem;margin:0;flex:1}header small{display:block;color:var(--mut);font-weight:400;font-size:.75rem}
+.yrs{display:flex;gap:6px;margin-top:8px}.yrs button{flex:1;padding:5px 0;min-height:40px;font-size:.8125rem;border-radius:99px}.yrs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}.yrs button.cur:not(.on){border-color:var(--acc)}
+.vrow{padding:12px 0;border-top:1px solid var(--line)}.vrow:first-child{border-top:0}.vtxt{white-space:pre-wrap;font-size:.8125rem;margin-top:4px}
+.aibox{border-left:3px solid var(--acc)}.aitxt{white-space:pre-wrap;font-size:.875rem;line-height:1.55;margin-top:8px}.aitxt b{color:var(--acc)}.aimeta{font-size:.6875rem;color:var(--mut);margin-top:8px}
+.ybar{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--accs);font-size:.8125rem}
+h2{font-size:.9375rem;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
 .row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.grow{flex:1;min-width:0}
-.t{font-weight:600}.s{color:var(--mut);font-size:12px}
+.t{font-weight:600}.s{color:var(--mut);font-size:.75rem}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;border-radius:99px;background:var(--none)}
 .st-done i,.st-ahead i{background:var(--good)}.st-ontrack i{background:var(--mid)}.st-soon i{background:var(--warn)}.st-behind i{background:var(--bad)}
-.pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.pill{font-size:.6875rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .pill.good{color:var(--good);border-color:var(--good)}.pill.mid{color:var(--mid);border-color:var(--mid)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}
-button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-height:40px;cursor:pointer}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-height:44px;cursor:pointer;touch-action:manipulation}
 button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.g{border:0;background:var(--accs);color:var(--acc);font-weight:600}
-button.x{color:var(--bad)}button.big{width:100%;min-height:52px;font-size:16px}
+button.x{color:var(--bad)}button.big{width:100%;min-height:52px;font-size:1rem}
 button.q{min-width:46px;padding:8px 12px;font-weight:700}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
-nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:6px 2px;border-radius:12px}
+nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.6875rem;color:var(--mut);padding:6px 2px;border-radius:12px}
 nav button svg{width:22px;height:22px}nav button.on{color:var(--acc);background:var(--accs);font-weight:600}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border-radius:99px;padding:7px 14px;min-height:36px;font-size:13px}.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip{flex:none;border-radius:99px;padding:7px 14px;min-height:44px;font-size:.8125rem}.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:44px}
-label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+label{display:block;font-size:.75rem;color:var(--mut);margin:12px 0 4px}
 .sheet{position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
 .sheet .in{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
 .grab{width:42px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 12px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;z-index:60;display:none;align-items:center;gap:12px;max-width:92vw;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;z-index:60;display:none;align-items:center;gap:12px;max-width:92vw;font-size:.875rem}
 .toast.on{display:flex}.toast button{background:none;border:0;color:#a5b4fc;padding:0 4px;min-height:0;font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kids{margin-left:12px;border-left:2px solid var(--line);padding-left:10px}
@@ -53,36 +53,74 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .num{font-variant-numeric:tabular-nums}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;border-top:5px solid var(--cc);cursor:pointer}
-.tile .ic{font-size:26px;line-height:1}.tile .nm{font-weight:700;font-size:16px;margin-top:6px}
-.tile .pc{font-size:28px;font-weight:800;color:var(--cc);font-variant-numeric:tabular-nums}
-.cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cnt span{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--bg)}
+.tile .ic{font-size:1.625rem;line-height:1}.tile .nm{font-weight:700;font-size:1rem;margin-top:6px}
+.tile .pc{font-size:1.75rem;font-weight:800;color:var(--cc);font-variant-numeric:tabular-nums}
+.cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cnt span{font-size:.6875rem;padding:1px 7px;border-radius:99px;background:var(--bg)}
 .back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--acc);font-weight:600;padding:10px 0 4px;min-height:0}
 .hero{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:8px 0;border-left:6px solid var(--cc)}
-.hero h3{font-size:20px;margin:4px 0 2px;line-height:1.3}
-.verdict{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px}
+.hero h3{font-size:1.25rem;margin:4px 0 2px;line-height:1.3}
+.verdict{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:.9375rem}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--mut)}
-.sec{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.02em;margin:18px 0 6px}
+.stat b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}.stat span{font-size:.75rem;color:var(--mut)}
+.sec{font-size:.8125rem;color:var(--mut);font-weight:700;letter-spacing:.02em;margin:18px 0 6px}
 .grow2{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer}
-.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:.9375rem}
 .ck.on{background:var(--good);border-color:var(--good);color:#fff}
 .search{margin:6px 0 4px}
 .streak{display:flex;gap:10px;margin:10px 0}.streak>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.streak b{font-size:22px;display:block}.streak span{font-size:12px;color:var(--mut)}
+.streak b{font-size:1.375rem;display:block}.streak span{font-size:.75rem;color:var(--mut)}
 .hm text{fill:var(--mut);font-size:9px}
 .hr+.hr{border-top:1px solid var(--line)}
 .ckitem{padding:12px 0;border-top:1px solid var(--line)}.ckitem:first-child{border-top:0}
-.ckbtns{display:flex;gap:5px;margin-top:8px}.ckbtns button{flex:1;padding:8px 2px;font-size:12.5px;min-height:38px;white-space:nowrap}.ckbtns button.q{flex:none;min-width:36px;padding:8px 0}
+.ckbtns{display:flex;gap:5px;margin-top:8px}.ckbtns button{flex:1;min-width:0;padding:8px 2px;font-size:.7812rem;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ckbtns button.q{flex:none;min-width:36px;padding:8px 0}
 .ckbtns .on-done{background:var(--good);border-color:var(--good);color:#fff;font-weight:700}.ckbtns .on-no{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}.ckbtns .on-pending{background:var(--accs);border-color:var(--acc);color:var(--acc);font-weight:700}
-.cksec{font-size:12px;font-weight:700;color:var(--acc);margin:14px 0 2px}.cksec:first-of-type{margin-top:4px}
-.cknote{font-size:12px;margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--bg)}
+.cksec{font-size:.75rem;font-weight:700;color:var(--acc);margin:14px 0 2px}.cksec:first-of-type{margin-top:4px}
+.cknote{font-size:.75rem;margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--bg)}
+
+/* ---- mobile + font size (A-/A+) ---- */
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:hidden;max-width:100%}
+body{padding-bottom:calc(64px + 1.9rem + env(safe-area-inset-bottom))}
+#main,.card,.hero,.tile,.stat,.sheet .in{overflow-wrap:anywhere;word-break:break-word}
+.card,.hero,.tile,.stat,.grow,.grid2>*,.tiles>*,.stats>*{min-width:0}
+img,svg,video,canvas{max-width:100%}
+pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
+table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+input,select,textarea{font-size:max(1rem,16px)}
+.row{flex-wrap:wrap}.row>.grow{flex:1 1 140px}
+nav button{min-width:0;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+nav button svg{width:1.4rem;height:1.4rem}
+.toast{bottom:calc(76px + 1.9rem + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+.fsz{display:flex;gap:4px;flex:none}
+.fsz button{min-width:44px;min-height:44px;padding:0 8px;font-weight:700;border-radius:12px;line-height:1}
+.fsz button.dn{font-size:.8125rem}.fsz button.up{font-size:1.0625rem}
+.fsz button:disabled{opacity:.4}
+.fsrow{display:flex;align-items:center;gap:10px}.fsrow input{flex:1;min-height:44px;padding:0;background:none;border:0}
+@media(max-width:380px){.wrap{padding:0 10px}.grid2,.tiles,.stats{gap:8px}header .wrap{gap:8px}#hring svg{width:40px;height:40px}}
+@media(max-width:340px){.grid2{grid-template-columns:1fr}}
+@media(min-width:900px){.wrap{max-width:760px}.sheet .in{max-width:760px}}
 </style></head><body>
-<header><div class="wrap"><div class="grow"><h1><span id="yt">เป้าหมาย 2027</span><small id="sub"></small></h1></div><div id="hring"></div></div><div class="wrap"><div class="yrs grow" id="yrs"></div></div></header>
+<header><div class="wrap"><div class="grow"><h1><span id="yt">เป้าหมาย 2027</span><small id="sub"></small></h1></div><div id="hring"></div><div class="fsz" id="fsCtl" role="group" aria-label="ขนาดตัวอักษร"><button class="dn" onclick="fsStep(-1)" aria-label="ตัวอักษรเล็กลง" title="ตัวอักษรเล็กลง">A&minus;</button><button class="up" onclick="fsStep(1)" aria-label="ตัวอักษรใหญ่ขึ้น" title="ตัวอักษรใหญ่ขึ้น">A+</button></div></div><div class="wrap"><div class="yrs grow" id="yrs"></div></div></header>
 <div class="wrap" id="main"><div class="empty">กำลังโหลด…</div></div>
 <nav id="nav"></nav>
 <div class="sheet" id="sheet"><div class="in"><div class="grab"></div><div id="sheetBody"></div></div></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB" hidden></button></div>
+<script>
+/* font size: scales the whole UI through the root font size (rem), saved on this device */
+var FS_STEPS=[0.85,0.92,1,1.1,1.2,1.32,1.45,1.6],FS_KEY='goalsd_fs';
+function fsGet(){var v=parseFloat(localStorage.getItem(FS_KEY));return FS_STEPS.indexOf(v)>=0?v:1}
+function fsApply(v){document.documentElement.style.fontSize=(16*v)+'px';var c=document.getElementById('fsCtl');
+ if(c){var b=c.getElementsByTagName('button');b[0].disabled=v<=FS_STEPS[0];b[1].disabled=v>=FS_STEPS[FS_STEPS.length-1]}
+ var l=document.getElementById('fsLbl');if(l)l.textContent=Math.round(v*100)+'%';var r=document.getElementById('fsRange');if(r)r.value=FS_STEPS.indexOf(v)}
+function fsSet(v){try{localStorage.setItem(FS_KEY,String(v))}catch(e){}fsApply(v);if(typeof toast==='function')toast('ขนาดตัวอักษร '+Math.round(v*100)+'%')}
+function fsStep(d){var i=FS_STEPS.indexOf(fsGet())+d;if(i<0||i>=FS_STEPS.length)return;fsSet(FS_STEPS[i])}
+function fsBox(){var v=fsGet();return '<h2>ขนาดตัวอักษร</h2><div class="card"><div class="fsrow"><button class="q" onclick="fsStep(-1)" aria-label="เล็กลง">A&minus;</button>'+
+ '<input type="range" id="fsRange" min="0" max="'+(FS_STEPS.length-1)+'" step="1" value="'+FS_STEPS.indexOf(v)+'" oninput="fsSet(FS_STEPS[+this.value])" aria-label="ขนาดตัวอักษร">'+
+ '<button class="q" onclick="fsStep(1)" aria-label="ใหญ่ขึ้น">A+</button><b id="fsLbl" class="num" style="min-width:3.2em;text-align:right">'+Math.round(v*100)+'%</b></div>'+
+ '<div class="s" style="margin-top:6px">ปรับได้จากปุ่ม A&minus; / A+ มุมขวาบนทุกหน้า ค่าจำไว้ในเครื่องนี้ (มือถือกับคอมตั้งแยกกันได้) <button class="g" style="min-height:36px;padding:4px 10px;margin-left:4px" onclick="fsSet(1)">คืนค่าปกติ 100%</button></div></div>'}
+fsApply(fsGet());
+</script>
 <script>
 var KEY=new URLSearchParams(location.search).get('k')||'',S=null,tab='today',cat='all',logGoal=null,chartGoal=null,route=[],q='';
 var CI={health:'🏃',life:'⏳',money:'💰',work:'💼'};
@@ -122,7 +160,7 @@ function spark(vals,color){var w=120,h=34,n=vals.length,max=Math.max.apply(null,
  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
 function paceRow(g,showTitle){var p=P(g.id);if(!p.ytdTarget)return '';var pctY=Math.min(100,100*p.ytd/p.ytdTarget),exp=Math.min(100,100*(p.expected||0)/p.ytdTarget),u=esc(g.unit||''),pre=p.status==='pre',gap=(p.expected||0)-p.ytd;
  var say=pre?'ยังไม่เริ่ม นับตั้งแต่ 1 ม.ค. '+S.year:(gap>0?'ขาดอีก <b>'+fmt(gap)+' '+u+'</b> ถึงจะทันแผน':'นำแผน <b>'+fmt(-gap)+' '+u+'</b>');
- return '<div style="margin:14px 0"><div class="row sp"><span class="t" style="font-size:14px">'+(showTitle===false?'ความคืบหน้าปีนี้':esc(g.title))+'</span><span class="pill '+(ST[p.status]||['',''])[1]+'">'+(ST[p.status]||['',''])[0]+'</span></div><div style="position:relative;height:10px;background:var(--line);border-radius:99px;margin:8px 0"><i style="position:absolute;left:0;top:0;height:100%;width:'+pctY+'%;background:'+stColor(p.status)+';border-radius:99px"></i>'+(pre?'':'<i style="position:absolute;top:-3px;height:16px;width:2px;background:var(--ink);left:'+exp+'%"></i>')+'</div><div class="s">ทำแล้ว <b class="num">'+fmt(p.ytd)+'</b> จากเป้าทั้งปี '+fmt(p.ytdTarget)+' '+u+(pre?'':' · ณ วันนี้ควรได้ '+fmt(p.expected||0))+'</div><div class="s" style="color:var(--ink);margin-top:2px">'+say+'</div></div>'}
+ return '<div style="margin:14px 0"><div class="row sp"><span class="t" style="font-size:.875rem">'+(showTitle===false?'ความคืบหน้าปีนี้':esc(g.title))+'</span><span class="pill '+(ST[p.status]||['',''])[1]+'">'+(ST[p.status]||['',''])[0]+'</span></div><div style="position:relative;height:10px;background:var(--line);border-radius:99px;margin:8px 0"><i style="position:absolute;left:0;top:0;height:100%;width:'+pctY+'%;background:'+stColor(p.status)+';border-radius:99px"></i>'+(pre?'':'<i style="position:absolute;top:-3px;height:16px;width:2px;background:var(--ink);left:'+exp+'%"></i>')+'</div><div class="s">ทำแล้ว <b class="num">'+fmt(p.ytd)+'</b> จากเป้าทั้งปี '+fmt(p.ytdTarget)+' '+u+(pre?'':' · ณ วันนี้ควรได้ '+fmt(p.expected||0))+'</div><div class="s" style="color:var(--ink);margin-top:2px">'+say+'</div></div>'}
 function heatmap(counts,color){var H=S.heat;if(!H)return '';counts=counts||{};var st=new Date(H.start+'T00:00:00'),w=H.weeks,cell=15,gap=3,o='',mx=1,names=['จ','','พ','','ศ','','อา'],mths=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],last=-1;
  Object.keys(counts).forEach(function(k){mx=Math.max(mx,counts[k])});
  for(var c=0;c<w;c++){for(var r=0;r<7;r++){var d=new Date(st.getTime()+(c*7+r)*864e5),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),n=counts[k]||0,x=26+c*(cell+gap),y=14+r*(cell+gap);
@@ -179,8 +217,8 @@ function verdict(g,p,k){
   return (gap>0?'ต้องทำเพิ่มอีก <b>'+fmt(gap)+unitTxt(g)+'</b> ให้ทันแผน':'นำแผนอยู่ <b>'+fmt(-gap)+unitTxt(g)+'</b> 👍')+'<br><span class="s">'+PER[g.period]+'นี้ทำได้ '+fmt(p.cur)+' จาก '+fmt(g.target)+unitTxt(g)+(p.periodDone?' ✓ ครบแล้ว':' · ขาดอีก '+fmt(Math.max(0,g.target-p.cur)))+'</span>'}
  return ''}
 function stats(g,p,k){var o=[];
- if(!k.length&&g.type!=='binary'){o.push([fmt(p.cur)+'<small style="font-size:13px;font-weight:400">/'+fmt(g.target)+'</small>',(g.type==='level'?'ล่าสุด':PER[g.period]?PER[g.period]+'นี้':'รอบนี้')]);
-  if(p.ytdTarget&&g.period!=='year'&&g.period!=='once')o.push([fmt(p.ytd)+'<small style="font-size:13px;font-weight:400">/'+fmt(p.ytdTarget)+'</small>',g.type==='level'?'วันที่ถึงเป้า (ปีนี้)':'สะสมทั้งปี']);
+ if(!k.length&&g.type!=='binary'){o.push([fmt(p.cur)+'<small style="font-size:.8125rem;font-weight:400">/'+fmt(g.target)+'</small>',(g.type==='level'?'ล่าสุด':PER[g.period]?PER[g.period]+'นี้':'รอบนี้')]);
+  if(p.ytdTarget&&g.period!=='year'&&g.period!=='once')o.push([fmt(p.ytd)+'<small style="font-size:.8125rem;font-weight:400">/'+fmt(p.ytdTarget)+'</small>',g.type==='level'?'วันที่ถึงเป้า (ปีนี้)':'สะสมทั้งปี']);
   if(p.expected!==undefined)o.push([fmt(p.expected),'ควรได้ ณ วันนี้'])}
  if(k.length)o.push([(p.kidsDone||0)+'/'+(p.kids||0),'เป้าย่อยที่เสร็จ']);
  if(g.due)o.push([p.daysLeft!==undefined?(p.daysLeft>=0?p.daysLeft+' วัน':'เลย '+(-p.daysLeft)+' วัน'):g.due,'ถึงกำหนด '+g.due]);
@@ -214,7 +252,7 @@ var gs=S.goals.filter(function(g){return g.active&&!kids(g.id).length}),g=logGoa
   if(g.type==='binary')h+='<button class="p big" style="margin-top:14px" onclick="quick(\''+g.id+'\',1)">✓ ทำเสร็จแล้ว</button>';
   else h+='<label>ค่าที่บันทึก ('+esc(g.unit||'ครั้ง')+')</label><input id="lv" type="number" inputmode="decimal" step="any" value="'+pr[0]+'"><div class="chips" style="margin-top:8px">'+pr.map(function(v){return '<button class="chip" onclick="$(\'lv\').value='+v+'">'+fmt(v)+'</button>'}).join('')+'</div><label>โน้ต (ไม่บังคับ)</label><input id="ln" placeholder="เช่น วิ่ง 5 กม."><button class="p big" style="margin-top:14px" onclick="saveLog()">บันทึก</button>';
   var p=P(g.id);h+='<div class="card s" style="margin-top:14px">ตอนนี้: '+Math.round(p.pct)+'%'+(p.ytdTarget?' · สะสมปีนี้ '+fmt(p.ytd)+'/'+fmt(p.ytdTarget):'')+'</div>'}
- h+='<h2>บันทึกล่าสุด</h2><div class="card">'+(S.recent.length?S.recent.slice(0,12).map(function(e){var gg=G(e.goal_id);return '<div class="row sp" style="padding:6px 0"><div class="grow"><div style="font-size:14px">'+esc(gg?gg.title:e.goal_id)+' <b class="num">+'+fmt(e.value)+'</b></div><div class="s">'+new Date(e.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})+(e.note?' · '+esc(e.note):'')+'</div></div><button class="x" style="min-height:34px;padding:4px 10px" onclick="delLog('+e.ts+',\''+e.goal_id+'\')">ลบ</button></div>'}).join('<hr>'):'<div class="empty">ยังไม่มี</div>')+'</div>';
+ h+='<h2>บันทึกล่าสุด</h2><div class="card">'+(S.recent.length?S.recent.slice(0,12).map(function(e){var gg=G(e.goal_id);return '<div class="row sp" style="padding:6px 0"><div class="grow"><div style="font-size:.875rem">'+esc(gg?gg.title:e.goal_id)+' <b class="num">+'+fmt(e.value)+'</b></div><div class="s">'+new Date(e.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})+(e.note?' · '+esc(e.note):'')+'</div></div><button class="x" style="min-height:34px;padding:4px 10px" onclick="delLog('+e.ts+',\''+e.goal_id+'\')">ลบ</button></div>'}).join('<hr>'):'<div class="empty">ยังไม่มี</div>')+'</div>';
  return h}
 function vCharts(){var c=S.charts,pre=dayOfYear()===0;
  var h='<h2>สรุปผลแต่ละหมวด <span class="s">แตะเพื่อดูรายละเอียด</span></h2><div class="card"><div class="grid2">'+Object.keys(S.cats).map(function(k){return '<div class="row" style="flex-direction:column;gap:4px;cursor:pointer" onclick="nav(\'cat/'+k+'\')">'+ring(catPct(k),84,CC[k],S.cats[k])+'<span class="s"><span class="dot" style="background:'+CC[k]+'"></span>'+CI[k]+' '+S.cats[k]+'</span></div>'}).join('')+'</div></div>';
@@ -238,7 +276,7 @@ var aDays='1234567';
 function editAlert(id){var a=id?S.alerts.filter(function(x){return x.id===id})[0]:{type:'brief',name:'',time:700,days:'1234567',goal_id:'',param:'',text:'',enabled:true};aDays=String(a.days||'1234567');
  var tv=hhmm(a.time),opt=function(m,cur){return Object.keys(m).map(function(k){return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+m[k]+'</option>'}).join('')};
  var gs=S.goals.filter(function(g){return g.active});
- sheet('<div class="t" style="font-size:17px">'+(id?'แก้การแจ้งเตือน':'เพิ่มการแจ้งเตือน')+'</div><label>ชื่อ</label><input id="al_name" value="'+esc(a.name)+'">'
+ sheet('<div class="t" style="font-size:1.0625rem">'+(id?'แก้การแจ้งเตือน':'เพิ่มการแจ้งเตือน')+'</div><label>ชื่อ</label><input id="al_name" value="'+esc(a.name)+'">'
  +'<label>ชนิด</label><select id="al_type" onchange="alType()">'+opt(ATYPES,a.type)+'</select>'
  +'<label>เวลา</label><input id="al_time" type="time" value="'+tv+'">'
  +'<label>วันที่ส่ง</label><div class="chips" id="al_days">'+DN.map(function(d,i){return '<button class="chip'+(aDays.indexOf(String(i+1))>=0?' on':'')+'" onclick="togDay('+(i+1)+',this)">'+d+'</button>'}).join('')+'</div>'
@@ -281,15 +319,15 @@ function ckCadSet(l,c){ckCad[l]=c;render()}
 function ckSet(id,st){var o=S.checks.state[id]||{};run('apiCheckSet',id,st,o.note||'').then(function(s){upd(s);toast(st==='done'?'บันทึกแล้ว ✓':'บันทึกแล้ว')},err)}
 function ckNote(id){var o=S.checks.state[id]||{};var t=prompt('โน้ตของข้อนี้ (เช่น ส่งถึงใคร ได้ผลอะไร)',o.note||'');if(t===null)return;run('apiCheckSet',id,o.state||'pending',t).then(function(s){upd(s);toast('บันทึกโน้ตแล้ว')},err)}
 function ckHide(id){if(confirm('ซ่อนข้อนี้ออกจากเช็กลิสต์?'))run('apiDeleteCheckItem',id).then(function(s){upd(s);toast('ซ่อนแล้ว')},err)}
-function ckAdd(l){var cs=CKT[l].cad;sheet('<div class="t" style="font-size:17px">เพิ่มข้อในเช็กลิสต์ '+CKT[l].name+'</div><label>ชื่อข้อ</label><input id="ck_t" placeholder="เช่น โทรหาโค้ชวิ่ง"><label>วิธีทำ / คำแนะนำ (ไม่บังคับ)</label><textarea id="ck_h" rows="3"></textarea><label>ทำซ้ำทุก</label><select id="ck_c">'+cs.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===ckCad[l]?' selected':'')+'>'+x[1].replace('นี้','')+'</option>'}).join('')+'</select><div class="row" style="margin-top:14px"><button class="grow" onclick="closeSheet()">ยกเลิก</button><button class="p grow" onclick="ckAddSave(\''+l+'\')">เพิ่ม</button></div>')}
+function ckAdd(l){var cs=CKT[l].cad;sheet('<div class="t" style="font-size:1.0625rem">เพิ่มข้อในเช็กลิสต์ '+CKT[l].name+'</div><label>ชื่อข้อ</label><input id="ck_t" placeholder="เช่น โทรหาโค้ชวิ่ง"><label>วิธีทำ / คำแนะนำ (ไม่บังคับ)</label><textarea id="ck_h" rows="3"></textarea><label>ทำซ้ำทุก</label><select id="ck_c">'+cs.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===ckCad[l]?' selected':'')+'>'+x[1].replace('นี้','')+'</option>'}).join('')+'</select><div class="row" style="margin-top:14px"><button class="grow" onclick="closeSheet()">ยกเลิก</button><button class="p grow" onclick="ckAddSave(\''+l+'\')">เพิ่ม</button></div>')}
 function ckAddSave(l){var t=$('ck_t').value.trim();if(!t){toast('ใส่ชื่อข้อก่อน');return}run('apiSaveCheckItem',{list:l,cadence:$('ck_c').value,title:t,how:$('ck_h').value}).then(function(s){closeSheet();upd(s);toast('เพิ่มแล้ว')},err)}
 function ckOpen(id){go('more');setTimeout(function(){var e=$('ck_'+(id==='r1'?'review':'luck'));if(e)e.scrollIntoView({behavior:'smooth'})},80)}
-function vMore(){var h=visionHtml()+aiBox('vision','🤖 AI ช่วยคิดวิสัยทัศน์และบันไดเป้า','ชี้จุดที่ยังไม่ชัด เสนอบันไดเป้าแต่ละปีถึง 2030 และ 1 เป้าที่ควรคิดการใหญ่ขึ้น')+ckHtml('review')+aiBox('weekly','🤖 AI โค้ชทบทวนสัปดาห์','สรุปสัปดาห์ ชี้ชัยชนะ ความพลาด และ 3 ก้าวสัปดาห์หน้า')+ckHtml('luck')+ckHtml('yearend')+aiBox('yearend','🤖 AI ช่วยทบทวนสิ้นปี '+S.year,'ให้คะแนนทั้งปี บทเรียน และเสนอเป้าปีหน้าแบบบันได')+aiSetHtml()+glossCard()+alertsHtml()+exportHtml()+'<h2>ทบทวนประจำสัปดาห์</h2><button class="p big" onclick="openReview()">+ ทบทวนสัปดาห์นี้</button>';
+function vMore(){var h=fsBox()+visionHtml()+aiBox('vision','🤖 AI ช่วยคิดวิสัยทัศน์และบันไดเป้า','ชี้จุดที่ยังไม่ชัด เสนอบันไดเป้าแต่ละปีถึง 2030 และ 1 เป้าที่ควรคิดการใหญ่ขึ้น')+ckHtml('review')+aiBox('weekly','🤖 AI โค้ชทบทวนสัปดาห์','สรุปสัปดาห์ ชี้ชัยชนะ ความพลาด และ 3 ก้าวสัปดาห์หน้า')+ckHtml('luck')+ckHtml('yearend')+aiBox('yearend','🤖 AI ช่วยทบทวนสิ้นปี '+S.year,'ให้คะแนนทั้งปี บทเรียน และเสนอเป้าปีหน้าแบบบันได')+aiSetHtml()+glossCard()+alertsHtml()+exportHtml()+'<h2>ทบทวนประจำสัปดาห์</h2><button class="p big" onclick="openReview()">+ ทบทวนสัปดาห์นี้</button>';
  h+=S.reviews.length?S.reviews.map(function(r){return '<div class="card"><div class="s">'+new Date(r.ts).toLocaleDateString('en-GB')+'</div><div><b>ชนะ:</b> '+esc(r.wins)+'</div><div><b>พลาด:</b> '+esc(r.failure)+'</div><div><b>บทเรียน:</b> '+esc(r.lesson)+'</div>'+(r.issue?'<div><b>ปัญหา:</b> '+esc(r.issue)+'</div>':'')+(r.next3?'<div><b>3 ก้าวถัดไป:</b> '+esc(r.next3)+'</div>':'')+'</div>'}).join(''):'<div class="card empty">ยังไม่มี ทำทุกวันอาทิตย์ก็พอ</div>';
  h+='<h2>บันทึกการตัดสินใจ</h2><button class="g big" onclick="openDecision()">+ เพิ่มการตัดสินใจ</button>';
  h+=S.decisions.length?S.decisions.map(function(d){return '<div class="card"><div class="t">'+esc(d.title)+'</div><div>เลือก: <b>'+esc(d.choice)+'</b> <span class="s">'+esc(d.why)+'</span></div><div class="s">A: '+esc(d.optA)+'<br>B: '+esc(d.optB)+'<br>C: '+esc(d.optC)+'</div><div class="row sp" style="margin-top:8px"><span class="s">ทบทวน '+esc(String(d.review_date).slice(0,10))+'</span>'+(d.outcome?'<span class="s">ผล: '+esc(d.outcome)+'</span>':'<button class="g" onclick="setOutcome('+Number(d.ts)+')">บันทึกผล</button>')+'</div></div>'}).join(''):'<div class="card empty">ใช้เมื่อตัดสินใจเรื่องใหญ่ (เงิน เวลา งาน)</div>';
  return h}
-function render(){if(!S)return;
+function render(){if(!S)return;fsApply(fsGet());
  $('yt').textContent='เป้าหมาย '+S.year;document.title='เป้าหมาย '+S.year;$('yrs').innerHTML=(S.years||[S.year]).map(function(y){return '<button class="'+(y===S.year?'on ':'')+(y===S.curYear?'cur':'')+'" onclick="setYear('+y+')">'+y+'</button>'}).join('');
  $('sub').textContent=dayOfYear()?'วันที่ '+dayOfYear()+' / 365':'อีก '+daysToYear()+' วันเริ่มปี '+S.year;$('hring').innerHTML=ring(overall(),46,'var(--acc)','ภาพรวม');
  var r=route,v;
@@ -349,7 +387,7 @@ function aiAddBackup(){var o=aiForm();if(!o.model){toast('ใส่ชื่อ 
 function aiForm(){var o={provider:$('ai_p').value,model:$('ai_m').value.trim(),weekly:$('ai_w').checked};if($('ai_k'))o.key=$('ai_k').value.trim();if($('ai_b'))o.base=$('ai_b').value.trim();return o}
 function aiSave(){var o=aiForm();if(!o.model){toast('ใส่ชื่อ model ก่อน (กดโหลดรายการได้)');return}var C=((S.ai&&S.ai.chain)||[]).filter(function(e){return !(e.provider===o.provider&&e.model===o.model)});o.chain=C.map(function(e){return {provider:e.provider,model:e.model}});run('apiAiSave',o).then(function(s){upd(s);toast('บันทึกการตั้งค่า AI แล้ว')},err)}
 function aiLoadModels(){var o=aiForm();(o.key||o.base!==undefined?run('apiAiSave',Object.assign({},o,{model:o.model||(S.ai.provider===o.provider?S.ai.model:'')})):Promise.resolve(S)).then(function(s){S=s;return run('apiAiModels',o.provider)}).then(function(r){aiModels[o.provider]=r.models;render();$('ai_p').value=o.provider;render();toast('พบ '+r.models.length+' model')},err)}
-function aiTest(){toast('กำลังทดสอบทุก model… อาจใช้ 1–2 นาที');run('apiAiTest').then(function(r){sheet('<div class="t" style="font-size:17px">ผลทดสอบ model</div>'+r.results.map(function(x,i){return '<div class="vrow"><b>'+(i+1)+'. '+(x.ok?'✅ ':'❌ ')+esc(x.model)+'</b><div class="s">'+esc(x.ok?'ตอบ: '+x.reply:x.error)+'</div></div>'}).join('')+'<button class="p big" style="margin-top:12px" onclick="closeSheet()">ปิด</button>')},err)}
+function aiTest(){toast('กำลังทดสอบทุก model… อาจใช้ 1–2 นาที');run('apiAiTest').then(function(r){sheet('<div class="t" style="font-size:1.0625rem">ผลทดสอบ model</div>'+r.results.map(function(x,i){return '<div class="vrow"><b>'+(i+1)+'. '+(x.ok?'✅ ':'❌ ')+esc(x.model)+'</b><div class="s">'+esc(x.ok?'ตอบ: '+x.reply:x.error)+'</div></div>'}).join('')+'<button class="p big" style="margin-top:12px" onclick="closeSheet()">ปิด</button>')},err)}
 function aiClearKey(){if(!confirm('ลบ API key ของ provider นี้?'))return;run('apiAiSave',{provider:$('ai_p').value,model:$('ai_m').value.trim(),key:'-'}).then(function(s){upd(s);toast('ลบ key แล้ว')},err)}
 
 function setYear(y){VY=y;sessionStorage.setItem('vy',y);run('apiSnapshot',y).then(function(s){logGoal=null;upd(s);window.scrollTo(0,0)},err)}
@@ -370,7 +408,7 @@ function visionHtml(){var L=VR(0),h='<h2>🔭 วิสัยทัศน์ 202
   +'<div class="vtxt">'+esc(clip((v.theme||'').replace(/^✏️[^\n]*\n/,''),120)||'ยังไม่ได้ตั้งธีม')+'</div>'+(v.north?'<div class="vtxt s">ดาวเหนือ: '+esc(clip(v.north,140))+'</div>':'')
   +'<div class="row" style="margin-top:8px;gap:6px"><button class="g grow" onclick="editVision('+y+')">✏️ วิสัยทัศน์ปี</button><button class="'+(y===S.year?'p':'g')+' grow" onclick="setYear('+y+');go('+q+'goals'+q+')">🎯 เป้าปี '+y+'</button></div></div>'});
  return h+'</div>'}
-function editVision(y){var v=VR(y);sheet('<div class="t" style="font-size:17px">'+(y?'วิสัยทัศน์ปี '+y:'ภาพปี 2030 (ระยะยาว)')+'</div>'+VF.map(function(f){return '<label>'+f[1]+'</label>'+(f[2]?'<div class="s">'+f[2]+'</div>':'')+'<textarea id="v_'+f[0]+'" rows="'+(f[0]==='moves'||f[0]==='north'||f[0]==='identity'?5:2)+'">'+esc(v[f[0]]||'')+'</textarea>'}).join('')
+function editVision(y){var v=VR(y);sheet('<div class="t" style="font-size:1.0625rem">'+(y?'วิสัยทัศน์ปี '+y:'ภาพปี 2030 (ระยะยาว)')+'</div>'+VF.map(function(f){return '<label>'+f[1]+'</label>'+(f[2]?'<div class="s">'+f[2]+'</div>':'')+'<textarea id="v_'+f[0]+'" rows="'+(f[0]==='moves'||f[0]==='north'||f[0]==='identity'?5:2)+'">'+esc(v[f[0]]||'')+'</textarea>'}).join('')
  +'<div class="row" style="margin-top:14px"><button class="grow" onclick="closeSheet()">ยกเลิก</button><button class="p grow" onclick="saveVision('+y+')">บันทึก</button></div>')}
 function saveVision(y){var o={year:y};VF.forEach(function(f){o[f[0]]=$('v_'+f[0]).value});run('apiSaveVision',o).then(function(s){closeSheet();upd(s);toast('บันทึกวิสัยทัศน์แล้ว')},err)}
 
@@ -387,7 +425,7 @@ function delPM(pid,id){run('apiDeletePremortem',pid).then(function(s){upd(s)},er
 function toggleKey(id){var g=Object.assign({},G(id));g.keystone=!g.keystone;run('apiSaveGoal',g).then(function(s){upd(s);closeSheet();toast(g.keystone?'ตั้งเป็น Keystone แล้ว':'เลิก Keystone แล้ว')},err)}
 function editGoal(id,pre){var g=id?G(id):Object.assign({cat:'life',type:'count',target:1,unit:'',period:'week',due:'',parent:'',note:'',title:'',keystone:false,role:''},pre||{});
  var sel=function(k,opts){return '<select id="f_'+k+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(g[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'};
- sheet('<div class="t" style="font-size:17px">'+(id?'แก้เป้าหมาย':'เพิ่มเป้าหมาย')+'</div><label>ชื่อ</label><input id="f_title" value="'+esc(g.title)+'">'
+ sheet('<div class="t" style="font-size:1.0625rem">'+(id?'แก้เป้าหมาย':'เพิ่มเป้าหมาย')+'</div><label>ชื่อ</label><input id="f_title" value="'+esc(g.title)+'">'
  +'<label>หมวด</label>'+sel('cat',Object.keys(S.cats).map(function(c){return[c,S.cats[c]]}))
  +'<label>วัดผลแบบไหน</label>'+sel('type',[['count','นับครั้ง (เช่น อ่าน 1 เล่ม)'],['sum','รวมจำนวน (เช่น บาท, กม.)'],['level','ระดับต่อวัน (เช่น นอนกี่ชม.)'],['binary','สำเร็จ / ไม่สำเร็จ']])
  +'<div class="grid2"><div><label>เป้าตัวเลข</label><input id="f_target" type="number" inputmode="decimal" step="any" value="'+esc(g.target)+'"></div><div><label>หน่วย</label><input id="f_unit" value="'+esc(g.unit)+'" placeholder="บาท / ครั้ง"></div></div>'
@@ -399,10 +437,10 @@ function editGoal(id,pre){var g=id?G(id):Object.assign({cat:'life',type:'count',
 function saveGoal(id){var o={id:id,active:true};['title','cat','type','target','unit','period','due','parent','keystone','role','note'].forEach(function(k){o[k]=$('f_'+k).value});if(!o.title){toast('ใส่ชื่อก่อน');return}run('apiSaveGoal',o).then(function(s){upd(s);closeSheet();toast('บันทึกแล้ว ✓')},err)}
 function delGoal(id){var g=G(id);if(confirm('ลบ "'+g.title+'" และเป้าย่อยทั้งหมด? ย้อนกลับไม่ได้'))run('apiDeleteGoal',id).then(function(s){closeSheet();S=s;nav(g.parent?'goal/'+g.parent:'cat/'+g.cat);toast('ลบแล้ว')},err)}
 function openReview(){var f=function(k,l,r){return '<label>'+l+'</label><textarea id="r_'+k+'" rows="'+(r||2)+'"></textarea>'};
- sheet('<div class="t" style="font-size:17px">ทบทวนประจำสัปดาห์</div>'+f('wins','ชนะอะไรบ้าง')+f('failure','พลาดอะไร (failure résumé = จดความพลาดพร้อมบทเรียน)')+f('lesson','บทเรียน')+f('issue','ปัญหาที่ต้อง Solve for X (หาต้นเหตุจริงแล้วแก้ 1 ข้อ)')+f('next3','3 ก้าวถัดไป (Rule of Three: โฟกัสแค่ 3 เรื่อง)',3)+'<div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveReview()">บันทึก</button></div>')}
+ sheet('<div class="t" style="font-size:1.0625rem">ทบทวนประจำสัปดาห์</div>'+f('wins','ชนะอะไรบ้าง')+f('failure','พลาดอะไร (failure résumé = จดความพลาดพร้อมบทเรียน)')+f('lesson','บทเรียน')+f('issue','ปัญหาที่ต้อง Solve for X (หาต้นเหตุจริงแล้วแก้ 1 ข้อ)')+f('next3','3 ก้าวถัดไป (Rule of Three: โฟกัสแค่ 3 เรื่อง)',3)+'<div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveReview()">บันทึก</button></div>')}
 function saveReview(){var r={};['wins','failure','lesson','issue','next3'].forEach(function(k){r[k]=$('r_'+k).value});if(!r.wins&&!r.failure&&!r.lesson){toast('กรอกอย่างน้อย 1 ช่อง');return}run('apiSaveReview',r).then(function(s){upd(s);closeSheet();toast('บันทึกแล้ว ✓')},err)}
 function openDecision(){var d=new Date();d.setMonth(d.getMonth()+3);var f=function(k,l,r){return '<label>'+l+'</label><textarea id="d_'+k+'" rows="2"></textarea>'};
- sheet('<div class="t" style="font-size:17px">บันทึกการตัดสินใจ</div><label>เรื่อง</label><input id="d_title">'+f('optA','ตัวเลือก A (ราคา / เวลา / ผลตอบแทน / กรณีแย่สุด)')+f('optB','ตัวเลือก B')+f('optC','ตัวเลือก C')+'<label>ที่เลือก</label><input id="d_choice">'+f('why','เหตุผล')+'<label>ทบทวนผลวันที่</label><input id="d_rd" type="date" value="'+d.toISOString().slice(0,10)+'"><div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveDecision()">บันทึก</button></div>')}
+ sheet('<div class="t" style="font-size:1.0625rem">บันทึกการตัดสินใจ</div><label>เรื่อง</label><input id="d_title">'+f('optA','ตัวเลือก A (ราคา / เวลา / ผลตอบแทน / กรณีแย่สุด)')+f('optB','ตัวเลือก B')+f('optC','ตัวเลือก C')+'<label>ที่เลือก</label><input id="d_choice">'+f('why','เหตุผล')+'<label>ทบทวนผลวันที่</label><input id="d_rd" type="date" value="'+d.toISOString().slice(0,10)+'"><div class="grid2" style="margin-top:14px"><button onclick="closeSheet()">ยกเลิก</button><button class="p" onclick="saveDecision()">บันทึก</button></div>')}
 function saveDecision(){var o={review_date:$('d_rd').value};['title','optA','optB','optC','choice','why'].forEach(function(k){o[k]=$('d_'+k).value});if(!o.title||!o.choice){toast('ใส่เรื่องและที่เลือกก่อน');return}run('apiSaveDecision',o).then(function(s){upd(s);closeSheet();toast('บันทึกแล้ว ✓')},err)}
 function setOutcome(ts){var t=prompt('ผลที่เกิดขึ้นจริง / สิ่งที่เรียนรู้?');if(t)run('apiSetDecisionOutcome',ts,t).then(function(s){upd(s);toast('บันทึกผลแล้ว')},err)}
 (function(){try{var m={name:'เป้าหมาย 2027',short_name:'เป้าหมาย',display:'standalone',background_color:'#0f172a',theme_color:'#0f172a',start_url:location.href,icons:[{src:new URL('icon.png',location.href).href,sizes:'192x192',type:'image/png'}]};
